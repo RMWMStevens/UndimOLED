@@ -24,6 +24,9 @@ public class PauseRuleTests
     public void Check_WindowsSaysFullScreen_Pauses(int state) =>
         Assert.Equal(PauseRule.FullScreen, Check(Terminal, (UserState)state));
 
+    [Fact]
+    public void Check_WindowsSaysBusy_MayRun() => Assert.Null(Check(Terminal, (UserState)2));
+
     [Theory]
     [InlineData("")]
     [InlineData("Progman")]

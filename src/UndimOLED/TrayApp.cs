@@ -36,6 +36,9 @@ internal sealed unsafe class TrayApp : IDisposable
             NativeMethods.GetSystemMetrics(NativeMethods.SmCxSmallIcon),
             NativeMethods.GetSystemMetrics(NativeMethods.SmCySmallIcon),
             0);
+        if (_icon == 0)
+            throw new Win32Exception();
+
         _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
 
         const uint Modifiers = NativeMethods.ModControl | NativeMethods.ModAlt | NativeMethods.ModNoRepeat;
@@ -45,13 +48,12 @@ internal sealed unsafe class TrayApp : IDisposable
             throw new InvalidOperationException("Another program uses Ctrl+Alt+F9 or Ctrl+Alt+F10. Close that program and start UndimOLED again.");
         }
 
-        if (_icon == 0 || NativeMethods.SetTimer(_window, 1, CheckEveryMs, 0) == 0)
-        {
-            throw new Win32Exception();
-        }
-
         UpdateIcon(NativeMethods.NimAdd);
         _files.Log("started, " + State);
+
+        // Last, because the timer of a half-started app could close the error message
+        if (NativeMethods.SetTimer(_window, 1, CheckEveryMs, 0) == 0)
+            throw new Win32Exception();
     }
 
     /// <summary>What went wrong while a message was handled. The program ends after it.</summary>
@@ -194,9 +196,9 @@ internal sealed unsafe class TrayApp : IDisposable
     // Once per kind of window: shows which one it was when a repeat comes at a bad moment.
     private void LogFrontWindow()
     {
-        // Some class names end with a new number for each window
+        // WPF adds the program's name and a new number for each window
         FrontWindow front = Desktop.GetFrontWindow();
-        front = front with { ClassName = front.ClassName.Split(';')[0] };
+        front = front with { ClassName = front.ClassName.Split('[')[0] };
         if (_loggedClasses.Add(front.ClassName))
             _files.Log($"repeat in front of {front}");
     }

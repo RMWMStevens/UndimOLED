@@ -25,7 +25,7 @@ public partial class StepPlayerTests
 
         Assert.False(finished);
         Assert.Equal(3, checks);
-        Assert.Equal(0, FindWindow("UndimOLED.Overlay", null));
+        Assert.False(OwnOverlayIsOpen());
     }
 
     [Fact]
@@ -57,8 +57,25 @@ public partial class StepPlayerTests
         Assert.Equal(strengths.Order(), strengths);
     }
 
-    [LibraryImport("user32", EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial nint FindWindow(string className, string? title);
+    // UndimOLED itself may run on this PC, so only an overlay of this process counts
+    private static bool OwnOverlayIsOpen()
+    {
+        nint window = 0;
+        while ((window = FindWindowEx(0, window, "UndimOLED.Overlay", null)) != 0)
+        {
+            _ = GetWindowThreadProcessId(window, out int process);
+            if (process == Environment.ProcessId)
+                return true;
+        }
+
+        return false;
+    }
+
+    [LibraryImport("user32", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint FindWindowEx(nint parent, nint after, string className, string? title);
+
+    [LibraryImport("user32")]
+    private static partial uint GetWindowThreadProcessId(nint window, out int process);
 
     private static StepPlayer Player(Func<bool> mayContinue) => new(OffScreen, OffScreen, 1920, 1080, mayContinue);
 }
