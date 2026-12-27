@@ -18,9 +18,11 @@ public class PauseRuleTests
     public void Check_BorderlessGame_Pauses(bool hasCaption, bool isMaximized) =>
         Assert.Equal(PauseRule.FullScreen, Check(new FrontWindow("Game", CoversScreen: true, hasCaption, isMaximized)));
 
-    [Fact]
-    public void Check_WindowsSaysFullScreen_Pauses() =>
-        Assert.Equal(PauseRule.FullScreen, Check(Terminal, windowsSaysFullScreen: true));
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Check_WindowsSaysFullScreen_Pauses(int state) =>
+        Assert.Equal(PauseRule.FullScreen, Check(Terminal, (UserState)state));
 
     [Theory]
     [InlineData("")]
@@ -30,14 +32,14 @@ public class PauseRuleTests
         Assert.Equal("desktop in front", Check(new FrontWindow(className, CoversScreen: true, HasCaption: false, IsMaximized: false)));
 
     [Fact]
-    public void Check_Locked_Pauses() => Assert.Equal("locked", Check(Terminal, isLocked: true));
+    public void Check_Locked_Pauses() => Assert.Equal("locked", Check(Terminal, UserState.NotPresent));
 
     [Theory]
     [InlineData(299, null)]
     [InlineData(300, "no input")]
     public void Check_IdleTime_PausesAfterFiveMinutes(int seconds, string? expected) =>
-        Assert.Equal(expected, PauseRule.Check(Terminal, false, false, TimeSpan.FromSeconds(seconds)));
+        Assert.Equal(expected, PauseRule.Check(Terminal, UserState.Unknown, TimeSpan.FromSeconds(seconds)));
 
-    private static string? Check(FrontWindow front, bool windowsSaysFullScreen = false, bool isLocked = false) =>
-        PauseRule.Check(front, windowsSaysFullScreen, isLocked, TimeSpan.Zero);
+    private static string? Check(FrontWindow front, UserState user = UserState.Unknown) =>
+        PauseRule.Check(front, user, TimeSpan.Zero);
 }

@@ -21,7 +21,7 @@ internal sealed unsafe class TrayApp : IDisposable
     private readonly nint _icon;
     private readonly uint _taskbarCreated;
     private readonly HashSet<string> _loggedClasses = [];
-    private bool _isBusy, _isLocked;
+    private bool _isBusy;
 
     public TrayApp(AppFiles files)
     {
@@ -29,7 +29,13 @@ internal sealed unsafe class TrayApp : IDisposable
         _picker = new StepPicker(TimeProvider.System, files.ReadStep());
         _current = this;
         _window = CreateWindow();
-        _icon = NativeMethods.LoadIcon(NativeMethods.GetModuleHandle(null), NativeMethods.ApplicationIcon);
+        _icon = NativeMethods.LoadImage(
+            NativeMethods.GetModuleHandle(null),
+            NativeMethods.ApplicationIcon,
+            NativeMethods.ImageIcon,
+            NativeMethods.GetSystemMetrics(NativeMethods.SmCxSmallIcon),
+            NativeMethods.GetSystemMetrics(NativeMethods.SmCySmallIcon),
+            0);
         _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
 
         const uint Modifiers = NativeMethods.ModControl | NativeMethods.ModAlt | NativeMethods.ModNoRepeat;
@@ -39,8 +45,7 @@ internal sealed unsafe class TrayApp : IDisposable
             throw new InvalidOperationException("Another program uses Ctrl+Alt+F9 or Ctrl+Alt+F10. Close that program and start UndimOLED again.");
         }
 
-        if (!NativeMethods.WTSRegisterSessionNotification(_window, 0)
-            || NativeMethods.SetTimer(_window, 1, CheckEveryMs, 0) == 0)
+        if (_icon == 0 || NativeMethods.SetTimer(_window, 1, CheckEveryMs, 0) == 0)
         {
             throw new Win32Exception();
         }
@@ -62,22 +67,9 @@ internal sealed unsafe class TrayApp : IDisposable
 
     private static nint CreateWindow()
     {
-        nint instance = NativeMethods.GetModuleHandle(null);
-        fixed (char* name = ClassName)
-        {
-            var windowClass = new NativeMethods.WindowClass
-            {
-                Size = (uint)sizeof(NativeMethods.WindowClass),
-                WindowProcedure = &WindowProcedure,
-                Instance = instance,
-                ClassName = name,
-            };
-            if (NativeMethods.RegisterClassEx(windowClass) == 0)
-                throw new Win32Exception();
-        }
-
+        NativeMethods.RegisterWindowClass(ClassName, &WindowProcedure);
         nint window = NativeMethods.CreateWindowEx(
-            NativeMethods.WsExToolWindow, ClassName, "UndimOLED", NativeMethods.WsPopup, 0, 0, 0, 0, 0, 0, instance, 0);
+            NativeMethods.WsExToolWindow, ClassName, "UndimOLED", NativeMethods.WsPopup, 0, 0, 0, 0, 0, 0, NativeMethods.GetModuleHandle(null), 0);
         return window != 0 ? window : throw new Win32Exception();
     }
 
@@ -114,9 +106,6 @@ internal sealed unsafe class TrayApp : IDisposable
                 int command = 0;
                 Guard(() => command = ShowMenu());
                 RunCommand(command);
-                return true;
-            case NativeMethods.WmSessionChange:
-                _isLocked = wParam == NativeMethods.WtsSessionLock || (_isLocked && wParam != NativeMethods.WtsSessionUnlock);
                 return true;
             case NativeMethods.WmClose:
                 NativeMethods.PostQuitMessage(0);
@@ -173,7 +162,7 @@ internal sealed unsafe class TrayApp : IDisposable
         // Shows whether the time between two repeats is too long
         string since = _picker.SinceLastRun is { } time ? $", {(int)time.TotalSeconds} s after the last step or repeat" : "";
         int step = _picker.Next();
-        bool finished = Play(step, fade: false, () => PauseReason() != PauseRule.FullScreen);
+        bool finished = Play(step, fade: false);
         _picker.PressDone();
         _files.Log($"step {step + 1}: {Step.All[step].Name}{since}{(finished ? "" : ", stopped halfway")}");
     }
@@ -198,27 +187,30 @@ internal sealed unsafe class TrayApp : IDisposable
             return;
 
         LogFrontWindow();
-        Play(_picker.Saved!.Value, fade: true, () => PauseReason() is null);
-        _picker.RunDone();
+        if (Play(_picker.Saved!.Value, fade: true))
+            _picker.RunDone();
     }
 
     // Once per kind of window: shows which one it was when a repeat comes at a bad moment.
     private void LogFrontWindow()
     {
+        // Some class names end with a new number for each window
         FrontWindow front = Desktop.GetFrontWindow();
+        front = front with { ClassName = front.ClassName.Split(';')[0] };
         if (_loggedClasses.Add(front.ClassName))
             _files.Log($"repeat in front of {front}");
     }
 
-    private static bool Play(int step, bool fade, Func<bool> mayContinue)
+    // Only a full-screen app stops a step halfway. The other reasons can come and go while you switch windows.
+    private static bool Play(int step, bool fade)
     {
         int width = NativeMethods.GetSystemMetrics(NativeMethods.SmCxScreen);
         int height = NativeMethods.GetSystemMetrics(NativeMethods.SmCyScreen);
-        return new StepPlayer(0, 0, width, height, mayContinue).Play(Step.All[step], fade);
+        return new StepPlayer(0, 0, width, height, () => PauseReason() != PauseRule.FullScreen).Play(Step.All[step], fade);
     }
 
-    private string? PauseReason() =>
-        PauseRule.Check(Desktop.GetFrontWindow(), Desktop.WindowsSaysFullScreen(), _isLocked, Desktop.GetIdleTime());
+    private static string? PauseReason() =>
+        PauseRule.Check(Desktop.GetFrontWindow(), Desktop.GetUserState(), Desktop.GetIdleTime());
 
     private int ShowMenu()
     {

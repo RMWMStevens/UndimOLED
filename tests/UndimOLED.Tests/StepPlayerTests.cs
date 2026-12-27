@@ -1,7 +1,9 @@
+using System.Runtime.InteropServices;
+
 namespace UndimOLED.Tests;
 
 /// <summary>Shows real windows, far outside the visible screen.</summary>
-public class StepPlayerTests
+public partial class StepPlayerTests
 {
     private const int OffScreen = -30000;
 
@@ -23,6 +25,26 @@ public class StepPlayerTests
 
         Assert.False(finished);
         Assert.Equal(3, checks);
+        Assert.Equal(0, FindWindow("UndimOLED.Overlay", null));
+    }
+
+    [Fact]
+    public void Play_ExitDuringAStep_StopsAndKeepsTheExitForTheMainLoop()
+    {
+        bool finished = true, mayGoOn = true;
+
+        // Its own thread, because the exit message stays behind in the queue of the thread
+        var thread = new Thread(() =>
+        {
+            NativeMethods.PostQuitMessage(0);
+            finished = Player(() => true).Play(Step.All[2], fade: true);
+            mayGoOn = MessageLoop.HandleWaiting();
+        });
+        thread.Start();
+        thread.Join();
+
+        Assert.False(finished);
+        Assert.False(mayGoOn);
     }
 
     [Fact]
@@ -34,6 +56,9 @@ public class StepPlayerTests
         Assert.Equal(255, strengths[100]);
         Assert.Equal(strengths.Order(), strengths);
     }
+
+    [LibraryImport("user32", EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint FindWindow(string className, string? title);
 
     private static StepPlayer Player(Func<bool> mayContinue) => new(OffScreen, OffScreen, 1920, 1080, mayContinue);
 }

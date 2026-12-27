@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -7,8 +8,7 @@ namespace UndimOLED;
 internal static unsafe partial class NativeMethods
 {
     public const uint WmClose = 0x10, WmQuit = 0x12, WmTimer = 0x113, WmLeftButtonUp = 0x202, WmRightButtonUp = 0x205;
-    public const uint WmSessionChange = 0x2B1, WmHotKey = 0x312, WmApp = 0x8000;
-    public const nint WtsSessionLock = 7, WtsSessionUnlock = 8;
+    public const uint WmHotKey = 0x312, WmApp = 0x8000;
     public const uint PmRemove = 1;
 
     public const uint WsPopup = 0x80000000;
@@ -19,7 +19,7 @@ internal static unsafe partial class NativeMethods
     public const int SwShowNoActivate = 4;
     public const uint SwpNoSize = 1, SwpNoZOrder = 4, SwpNoActivate = 0x10;
     public const uint UlwAlpha = 2;
-    public const int SmCxScreen = 0, SmCyScreen = 1;
+    public const int SmCxScreen = 0, SmCyScreen = 1, SmCxSmallIcon = 49, SmCySmallIcon = 50;
     public const uint MonitorDefaultToNearest = 2;
 
     public const uint ModAlt = 1, ModControl = 2, ModNoRepeat = 0x4000;
@@ -29,14 +29,30 @@ internal static unsafe partial class NativeMethods
     public const uint NifMessage = 1, NifIcon = 2, NifTip = 4;
     // The number the C# compiler gives the program's own icon
     public const nint ApplicationIcon = 32512;
+    public const uint ImageIcon = 1;
     public const uint MfSeparator = 0x800, TpmRightButton = 2, TpmReturnCommand = 0x100;
     public const uint MbIconError = 0x10;
-
-    public const int QunsBusy = 2, QunsRunningD3dFullScreen = 3, QunsPresentationMode = 4;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     public static nint DefaultWindowProcedure(nint window, uint message, nint wParam, nint lParam) =>
         DefWindowProc(window, message, wParam, lParam);
+
+    /// <summary>Registers a kind of window. The class needs a name of its own.</summary>
+    public static void RegisterWindowClass(string className, delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nint> windowProcedure)
+    {
+        fixed (char* name = className)
+        {
+            var windowClass = new WindowClass
+            {
+                Size = (uint)sizeof(WindowClass),
+                WindowProcedure = windowProcedure,
+                Instance = GetModuleHandle(null),
+                ClassName = name,
+            };
+            if (RegisterClassEx(windowClass) == 0)
+                throw new Win32Exception();
+        }
+    }
 
     [LibraryImport("kernel32", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16)]
     public static partial nint GetModuleHandle(string? name);
@@ -91,12 +107,8 @@ internal static unsafe partial class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
 
-    [LibraryImport("wtsapi32", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool WTSRegisterSessionNotification(nint window, uint flags);
-
-    [LibraryImport("user32", EntryPoint = "LoadIconW")]
-    public static partial nint LoadIcon(nint instance, nint name);
+    [LibraryImport("user32", EntryPoint = "LoadImageW", SetLastError = true)]
+    public static partial nint LoadImage(nint instance, nint name, uint type, int width, int height, uint flags);
 
     [LibraryImport("shell32", EntryPoint = "Shell_NotifyIconW")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -155,7 +167,7 @@ internal static unsafe partial class NativeMethods
     public static partial bool GetLastInputInfo(ref LastInput input);
 
     [LibraryImport("shell32")]
-    public static partial int SHQueryUserNotificationState(out int state);
+    public static partial int SHQueryUserNotificationState(out UserState state);
 
     [LibraryImport("dwmapi")]
     public static partial int DwmFlush();

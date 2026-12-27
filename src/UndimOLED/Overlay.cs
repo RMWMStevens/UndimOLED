@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.InteropServices;
 
 namespace UndimOLED;
 
@@ -7,26 +6,17 @@ namespace UndimOLED;
 internal sealed unsafe class Overlay : IDisposable
 {
     private const string ClassName = "UndimOLED.Overlay";
+    private static bool _classIsRegistered;
     private readonly nint _window;
-
-    static Overlay()
-    {
-        fixed (char* name = ClassName)
-        {
-            var windowClass = new NativeMethods.WindowClass
-            {
-                Size = (uint)sizeof(NativeMethods.WindowClass),
-                WindowProcedure = &NativeMethods.DefaultWindowProcedure,
-                Instance = NativeMethods.GetModuleHandle(null),
-                ClassName = name,
-            };
-            if (NativeMethods.RegisterClassEx(windowClass) == 0)
-                throw new Win32Exception();
-        }
-    }
 
     private Overlay(int x, int y, int width, int height, Func<int, int, uint> pixel)
     {
+        if (!_classIsRegistered)
+        {
+            NativeMethods.RegisterWindowClass(ClassName, &NativeMethods.DefaultWindowProcedure);
+            _classIsRegistered = true;
+        }
+
         const uint ExtendedStyle = NativeMethods.WsExLayered | NativeMethods.WsExTransparent
             | NativeMethods.WsExNoActivate | NativeMethods.WsExToolWindow | NativeMethods.WsExTopmost;
         _window = NativeMethods.CreateWindowEx(

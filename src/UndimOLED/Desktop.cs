@@ -25,12 +25,9 @@ internal static unsafe class Desktop
             (style & NativeMethods.WsMaximize) != 0);
     }
 
-    /// <summary>Windows' own check, the one it uses to hold back notifications during a game.</summary>
-    public static bool WindowsSaysFullScreen()
-    {
-        return NativeMethods.SHQueryUserNotificationState(out int state) == 0
-            && state is NativeMethods.QunsBusy or NativeMethods.QunsRunningD3dFullScreen or NativeMethods.QunsPresentationMode;
-    }
+    /// <summary>Windows' own check, the one it uses to hold back notifications.</summary>
+    public static UserState GetUserState() =>
+        NativeMethods.SHQueryUserNotificationState(out UserState state) == 0 ? state : UserState.Unknown;
 
     public static TimeSpan GetIdleTime()
     {
@@ -49,9 +46,12 @@ internal static unsafe class Desktop
             return false;
         }
 
-        return area.Left <= monitor.Screen.Left + EdgeTolerance
-            && area.Top <= monitor.Screen.Top + EdgeTolerance
-            && area.Right >= monitor.Screen.Right - EdgeTolerance
-            && area.Bottom >= monitor.Screen.Bottom - EdgeTolerance;
+        return Covers(area, monitor.Screen);
     }
+
+    internal static bool Covers(NativeMethods.Rectangle window, NativeMethods.Rectangle screen) =>
+        window.Left <= screen.Left + EdgeTolerance
+        && window.Top <= screen.Top + EdgeTolerance
+        && window.Right >= screen.Right - EdgeTolerance
+        && window.Bottom >= screen.Bottom - EdgeTolerance;
 }

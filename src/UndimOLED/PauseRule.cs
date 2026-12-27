@@ -7,15 +7,15 @@ internal static class PauseRule
     public static readonly TimeSpan IdleAfter = TimeSpan.FromMinutes(5);
 
     /// <summary>Returns why nothing may be shown now, or null.</summary>
-    public static string? Check(FrontWindow front, bool windowsSaysFullScreen, bool isLocked, TimeSpan idle)
+    public static string? Check(FrontWindow front, UserState user, TimeSpan idle)
     {
-        if (isLocked)
+        if (user == UserState.NotPresent)
             return "locked";
 
         if (front.ClassName is "" or "Progman" or "WorkerW")
             return "desktop in front";
 
-        if (windowsSaysFullScreen || IsFullScreen(front))
+        if (user is UserState.FullScreenDirect3D or UserState.Presentation || IsFullScreen(front))
             return FullScreen;
 
         return idle >= IdleAfter ? "no input" : null;

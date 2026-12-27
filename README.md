@@ -47,15 +47,15 @@ A game in a normal window looks like any other program to Windows, so there it d
 - Your monitor dims to protect itself against burn-in. This app works against that while you use the PC, so that risk is yours.
 - It only uses the main screen, and you can't change the hotkeys or the 3 minutes.
 - It asks Windows which window is in front and when the last input was. It doesn't open other programs, fake input or use a driver, and it never goes online.
-- `%LOCALAPPDATA%\UndimOLED` holds the saved step and a log with the times you pressed a key and the kind of window (never its title) a flash came in front of.
+- `%LOCALAPPDATA%\UndimOLED` holds the saved step and a log with the times you used one of the two hotkeys and the kind of window (never its title) a flash came in front of.
 
 ## How the fade stays smooth
 
-White at 3% is only 8 of the 255 brightness levels a screen has, so a plain fade shows 8 jumps, and on a black background you see each one. So every pixel gets a slightly different opacity, and they reach the next level at different moments. On my screen the brightness now changes in 103 small steps instead of 14 large ones, over one fade in and out (measured in December 2026).
+White at 3% is only 8 of the 255 brightness levels a screen has, so a plain fade shows about 8 jumps, and on a black background you see each one. So every pixel gets a slightly different opacity, and they reach the next level at different moments. On my screen the brightness now changes in 103 small steps instead of 14 large ones (7 up and 7 down), over one fade in and out (measured in December 2026).
 
 ## Build it yourself
 
-You need the .NET 10 SDK, and Visual Studio or its Build Tools with the **Desktop development with C++** workload for the native exe.
+You need the .NET SDK version that `global.json` names, and Visual Studio or its Build Tools with the **Desktop development with C++** workload for the native exe.
 
 ```powershell
 dotnet test --solution UndimOLED.slnx
@@ -66,4 +66,4 @@ The exe is then in `src/UndimOLED/bin/Release/net10.0-windows/win-x64/publish`, 
 
 ## Licence
 
-You may view and fork this repository on GitHub. All other rights are reserved, see [LICENSE](LICENSE).
+You may view and fork this repository on GitHub. All other rights are reserved, see [LICENSE](LICENSE). The exe contains parts of .NET, which have their own licence: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

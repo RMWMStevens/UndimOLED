@@ -11,9 +11,15 @@ internal static class Program
         try
         {
             string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            using var app = new TrayApp(new AppFiles(Path.Combine(localAppData, "UndimOLED")));
-            MessageLoop.Run();
-            return app.Failure is null ? 0 : ShowError(app.Failure.Message);
+            Exception? failure;
+            using (var app = new TrayApp(new AppFiles(Path.Combine(localAppData, "UndimOLED"))))
+            {
+                MessageLoop.Run();
+                failure = app.Failure;
+            }
+
+            // Only now, because the timer of a running app could close the message
+            return failure is null ? 0 : ShowError(failure.Message);
         }
         catch (Exception exception)
         {
