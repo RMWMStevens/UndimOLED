@@ -13,7 +13,7 @@ public partial class StepPlayerTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void Play_EachStep_Finishes(int index)
+    public void Play_EachKindOfStep_TakesAtLeastItsTime(int index)
     {
         Step step = Step.All[index];
         var atLeast = TimeSpan.FromMilliseconds(step.Milliseconds);

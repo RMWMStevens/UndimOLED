@@ -27,7 +27,7 @@ To get rid of it, exit the app and delete the file and the folder `%LOCALAPPDATA
 
 Start it before the screen dims, because starting a program can already bring the brightness back. Then wait for a dim:
 
-1. **The screen is dim:** press Ctrl + Alt + F9. Each press tries the next of 8 steps, from a small grey block to a fully white screen of 2 seconds. A white flash also fades in and out, 1 second each. Wait until a step is gone before you press again, because a press during one is ignored.
+1. **The screen is dim:** press Ctrl + Alt + F9. Each press tries the next of 8 steps, from a small grey block to a fully white screen of 2 seconds. A white flash also fades in and out, 1 second each. Wait until a step is gone before you press either hotkey, because a press during a step is ignored.
 2. **The brightness is back:** press Ctrl + Alt + F10. The app remembers that step and repeats it every 2 minutes from now on.
 
 If the screen still dims after that, press Ctrl + Alt + F9 again: it starts just above the step you saved. Both are in the menu of the tray icon too, and so is **Exit**.
