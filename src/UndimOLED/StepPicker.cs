@@ -3,7 +3,7 @@ namespace UndimOLED;
 /// <summary>Decides which step comes next, and when the saved step is due again.</summary>
 internal sealed class StepPicker(TimeProvider clock, int? saved)
 {
-    public static readonly TimeSpan RepeatEvery = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan RepeatEvery = TimeSpan.FromMinutes(2);
 
     /// <summary>A press this long after the last one is about a new dim.</summary>
     public static readonly TimeSpan NewDimAfter = TimeSpan.FromMinutes(1);

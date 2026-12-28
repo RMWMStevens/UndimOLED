@@ -164,7 +164,7 @@ internal sealed unsafe class TrayApp : IDisposable
         // Shows whether the time between two repeats is too long
         string since = _picker.SinceLastRun is { } time ? $", {(int)time.TotalSeconds} s after the last step or repeat" : "";
         int step = _picker.Next();
-        bool finished = Play(step, fade: false);
+        bool finished = Play(step);
         _picker.PressDone();
         _files.Log($"step {step + 1}: {Step.All[step].Name}{since}{(finished ? "" : ", stopped halfway")}");
     }
@@ -189,7 +189,7 @@ internal sealed unsafe class TrayApp : IDisposable
             return;
 
         LogFrontWindow();
-        if (Play(_picker.Saved!.Value, fade: true))
+        if (Play(_picker.Saved!.Value))
             _picker.RunDone();
     }
 
@@ -204,11 +204,11 @@ internal sealed unsafe class TrayApp : IDisposable
     }
 
     // Only a full-screen app stops a step halfway. The other reasons can come and go while you switch windows.
-    private static bool Play(int step, bool fade)
+    private static bool Play(int step)
     {
         int width = NativeMethods.GetSystemMetrics(NativeMethods.SmCxScreen);
         int height = NativeMethods.GetSystemMetrics(NativeMethods.SmCyScreen);
-        return new StepPlayer(0, 0, width, height, () => PauseReason() != PauseRule.FullScreen).Play(Step.All[step], fade);
+        return new StepPlayer(0, 0, width, height, () => PauseReason() != PauseRule.FullScreen).Play(Step.All[step]);
     }
 
     private static string? PauseReason() =>

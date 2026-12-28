@@ -8,8 +8,8 @@ internal sealed class StepPlayer(int left, int top, int width, int height, Func<
     public static readonly TimeSpan FadeTime = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMilliseconds(100);
 
-    /// <summary>Returns false when the step was stopped halfway. Only a white step fades.</summary>
-    public bool Play(Step step, bool fade)
+    /// <summary>Returns false when the step was stopped halfway. A white step fades in and out.</summary>
+    public bool Play(Step step)
     {
         var shown = TimeSpan.FromMilliseconds(step.Milliseconds);
         switch (step.Kind)
@@ -33,12 +33,10 @@ internal sealed class StepPlayer(int left, int top, int width, int height, Func<
             default:
                 using (var white = Overlay.White(left, top, width, height, step.Opacity))
                 {
-                    if (fade && !Animate(FadeTime, part => white.SetStrength(FadeStrength(part))))
-                        return false;
-
-                    white.SetStrength(255);
-                    return Animate(shown, _ => { })
-                        && (!fade || Animate(FadeTime, part => white.SetStrength(FadeStrength(1 - part))));
+                    // The fade ends at full strength and draws it, so the step itself only waits
+                    return Animate(FadeTime, part => white.SetStrength(FadeStrength(part)))
+                        && Animate(shown, _ => { })
+                        && Animate(FadeTime, part => white.SetStrength(FadeStrength(1 - part)));
                 }
         }
     }
