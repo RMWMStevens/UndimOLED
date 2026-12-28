@@ -52,13 +52,13 @@ public class StepPickerTests
     public void RepeatIsDue_NoSavedStep_IsFalse() => Assert.False(new StepPicker(_clock, null).RepeatIsDue);
 
     [Fact]
-    public void RepeatIsDue_SavedStep_IsTrueAtStartAndAgainAfterThreeMinutes()
+    public void RepeatIsDue_SavedStep_IsTrueAtStartAndAgainAfterTwoMinutes()
     {
         var picker = new StepPicker(_clock, 2);
         Assert.True(picker.RepeatIsDue);
 
         picker.RunDone();
-        _clock.Advance(StepPicker.RepeatEvery - TimeSpan.FromSeconds(1));
+        _clock.Advance(TimeSpan.FromMinutes(2) - TimeSpan.FromSeconds(1));
         Assert.False(picker.RepeatIsDue);
 
         _clock.Advance(TimeSpan.FromSeconds(1));

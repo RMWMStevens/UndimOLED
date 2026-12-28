@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace UndimOLED.Tests;
@@ -7,21 +8,30 @@ public partial class StepPlayerTests
 {
     private const int OffScreen = -30000;
 
-    public static TheoryData<int> Steps => [.. Enumerable.Range(0, Step.All.Count)];
-
+    // One step of each kind: white steps differ only in strength and time
     [Theory]
-    [MemberData(nameof(Steps))]
-    public void Play_EachStep_Finishes(int step) => Assert.True(Player(() => true).Play(Step.All[step], fade: false));
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Play_EachStep_Finishes(int index)
+    {
+        Step step = Step.All[index];
+        var atLeast = TimeSpan.FromMilliseconds(step.Milliseconds);
+        if (step.Kind == StepKind.White)
+            atLeast += 2 * StepPlayer.FadeTime;
 
-    [Fact]
-    public void Play_WithFade_Finishes() => Assert.True(Player(() => true).Play(Step.All[2], fade: true));
+        long start = Stopwatch.GetTimestamp();
+
+        Assert.True(Player(() => true).Play(step));
+        Assert.True(Stopwatch.GetElapsedTime(start) >= atLeast);
+    }
 
     [Fact]
     public void Play_GameStartsHalfway_StopsAtOnce()
     {
         int checks = 0;
 
-        bool finished = Player(() => ++checks < 3).Play(Step.All[2], fade: true);
+        bool finished = Player(() => ++checks < 3).Play(Step.All[2]);
 
         Assert.False(finished);
         Assert.Equal(3, checks);
@@ -37,7 +47,7 @@ public partial class StepPlayerTests
         var thread = new Thread(() =>
         {
             NativeMethods.PostQuitMessage(0);
-            finished = Player(() => true).Play(Step.All[2], fade: true);
+            finished = Player(() => true).Play(Step.All[2]);
             mayGoOn = MessageLoop.HandleWaiting();
         });
         thread.Start();

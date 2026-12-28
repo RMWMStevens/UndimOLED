@@ -2,13 +2,13 @@
 
 # UndimOLED
 
-A small Windows tray app for OLED monitors that dim themselves while you work. It shows a very faint white flash every 3 minutes, so the monitor sees that the picture changes.
+A small Windows tray app for OLED monitors that dim themselves while you work. It shows a faint white flash every 2 minutes, so the monitor sees that the picture changes.
 
 ## Why I made it
 
 My OLED monitor (a Philips Evnia 42M2N8900) gets darker by itself when I work in small windows for a while, and no setting in its menu stops that. I think the monitor protects itself against a picture that stands still, but that's a guess. Opening a bright website brought the brightness back, so I made something that does that for me, only much less visible.
 
-It works for getting the brightness back: a white flash of 10% did it on my monitor. Whether the fainter one of 3% also prevents the next dim isn't proven yet. I made it for my own monitor, so on yours another step may be needed, or none may work.
+On my monitor a white flash of 3% didn't bring the brightness back, and one of 10% without a fade did. Whether repeating that flash with the app's fade prevents the next dim isn't proven yet. I made it for my own monitor, so on yours another step may be needed, or none may work.
 
 ## Setup
 
@@ -27,12 +27,12 @@ To get rid of it, exit the app and delete the file and the folder `%LOCALAPPDATA
 
 Start it before the screen dims, because starting a program can already bring the brightness back. Then wait for a dim:
 
-1. **The screen is dim:** press Ctrl + Alt + F9. Each press tries the next of 8 steps, from a small grey block to a fully white screen of 2 seconds.
-2. **The brightness is back:** press Ctrl + Alt + F10. The app remembers that step and repeats it every 3 minutes from now on.
+1. **The screen is dim:** press Ctrl + Alt + F9. Each press tries the next of 8 steps, from a small grey block to a fully white screen of 2 seconds. A white flash also fades in and out, 1 second each. Wait until a step is gone before you press again, because a press during one is ignored.
+2. **The brightness is back:** press Ctrl + Alt + F10. The app remembers that step and repeats it every 2 minutes from now on.
 
 If the screen still dims after that, press Ctrl + Alt + F9 again: it starts just above the step you saved. Both are in the menu of the tray icon too, and so is **Exit**.
 
-⚠️ The strongest steps are a sudden, fully white screen. Don't use them if you're sensitive to flashes.
+⚠️ The strongest steps are a fully white screen. Don't use them if you're sensitive to flashes.
 
 ## When it does nothing
 
@@ -45,7 +45,7 @@ A game in a normal window looks like any other program to Windows, so there it d
 ## Good to know
 
 - Your monitor dims to protect itself against burn-in. This app works against that while you use the PC, so that risk is yours.
-- It only uses the main screen, and you can't change the hotkeys or the 3 minutes.
+- It only uses the main screen, and you can't change the hotkeys or the 2 minutes.
 - It asks Windows which window is in front and when the last input was. It doesn't open other programs, fake input or use a driver, and it never goes online.
 - `%LOCALAPPDATA%\UndimOLED` holds the saved step and a log with the times you used one of the two hotkeys and the kind of window (never its title) a flash came in front of.
 
