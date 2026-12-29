@@ -161,8 +161,8 @@ internal sealed unsafe class TrayApp : IDisposable
             return;
         }
 
-        // Shows whether the time between two repeats is too long
-        string since = _picker.SinceLastRun is { } time ? $", {(int)time.TotalSeconds} s after the last step or repeat" : "";
+        // Time since the timer last restarted: a step, a repeat or a full-screen sighting
+        string since = _picker.SinceLastRun is { } time ? $", {(int)time.TotalSeconds} s after the timer last restarted" : "";
         int step = _picker.Next();
         bool finished = Play(step);
         _picker.PressDone();
