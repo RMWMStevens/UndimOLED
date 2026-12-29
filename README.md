@@ -51,7 +51,7 @@ A game in a normal window looks like any other program to Windows, so there it d
 
 ## How the fade stays smooth
 
-White at 4% is only 10 of the 255 brightness levels a screen has, so a plain fade shows about 10 jumps, and on a black background you see each one. So every pixel gets a slightly different opacity, and they reach the next level at different moments. On my screen that turned one fade into 103 small steps instead of 14 large ones (7 up and 7 down), measured at 3% in December 2026.
+White at 4% is only 10 of the 255 brightness levels a screen has, so a plain fade shows about 10 jumps, and on a black background you see each one. So every pixel gets a slightly different opacity, and they reach the next level at different moments. Measured at 3%, the softest step at the time, in December 2026: on my screen the pattern turned one fade into 103 small steps instead of 14 large ones (7 up and 7 down).
 
 ## Build it yourself
 
