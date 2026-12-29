@@ -8,7 +8,7 @@ namespace UndimOLED;
 internal static unsafe partial class NativeMethods
 {
     public const uint WmClose = 0x10, WmQuit = 0x12, WmTimer = 0x113, WmLeftButtonUp = 0x202, WmRightButtonUp = 0x205;
-    public const uint WmHotKey = 0x312, WmApp = 0x8000;
+    public const uint WmApp = 0x8000;
     public const uint PmRemove = 1;
 
     public const uint WsPopup = 0x80000000;
@@ -17,20 +17,17 @@ internal static unsafe partial class NativeMethods
     public const uint WsExTopmost = 0x8, WsExTransparent = 0x20, WsExToolWindow = 0x80;
     public const uint WsExLayered = 0x80000, WsExNoActivate = 0x8000000;
     public const int SwShowNoActivate = 4;
-    public const uint SwpNoSize = 1, SwpNoZOrder = 4, SwpNoActivate = 0x10;
     public const uint UlwAlpha = 2;
     public const int SmCxScreen = 0, SmCyScreen = 1, SmCxSmallIcon = 49, SmCySmallIcon = 50;
     public const uint MonitorDefaultToNearest = 2;
-
-    public const uint ModAlt = 1, ModControl = 2, ModNoRepeat = 0x4000;
-    public const uint VkF9 = 0x78, VkF10 = 0x79;
 
     public const uint NimAdd = 0, NimModify = 1, NimDelete = 2;
     public const uint NifMessage = 1, NifIcon = 2, NifTip = 4;
     // The number the C# compiler gives the program's own icon
     public const nint ApplicationIcon = 32512;
     public const uint ImageIcon = 1;
-    public const uint MfSeparator = 0x800, TpmRightButton = 2, TpmReturnCommand = 0x100;
+    public const uint MfChecked = 8, MfPopup = 0x10, MfSeparator = 0x800, TpmRightButton = 2, TpmReturnCommand = 0x100;
+    public const uint MiimState = 1, MiimType = 0x10, MftRadioCheck = 0x200, MfsChecked = 8, MfsUnchecked = 0;
     public const uint MbIconError = 0x10;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
@@ -54,6 +51,20 @@ internal static unsafe partial class NativeMethods
         }
     }
 
+    /// <summary>Marks an item as one of a chosen-one list: a dot at the checked item, not a tick.</summary>
+    public static void SetRadioCheck(nint menu, uint id, bool isChecked)
+    {
+        var info = new MenuItemInfo
+        {
+            Size = (uint)sizeof(MenuItemInfo),
+            Mask = MiimState | MiimType,
+            Type = MftRadioCheck,
+            State = isChecked ? MfsChecked : MfsUnchecked,
+        };
+        if (!SetMenuItemInfo(menu, id, false, in info))
+            throw new Win32Exception();
+    }
+
     [LibraryImport("kernel32", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16)]
     public static partial nint GetModuleHandle(string? name);
 
@@ -74,10 +85,6 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool ShowWindow(nint window, int command);
-
-    [LibraryImport("user32")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
 
     [LibraryImport("user32", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -103,10 +110,6 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32", SetLastError = true)]
     public static partial nint SetTimer(nint window, nint id, uint milliseconds, nint callback);
 
-    [LibraryImport("user32")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
-
     [LibraryImport("user32", EntryPoint = "LoadImageW", SetLastError = true)]
     public static partial nint LoadImage(nint instance, nint name, uint type, int width, int height, uint flags);
 
@@ -127,6 +130,10 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool DestroyMenu(nint menu);
+
+    [LibraryImport("user32", EntryPoint = "SetMenuItemInfoW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetMenuItemInfo(nint menu, uint item, [MarshalAs(UnmanagedType.Bool)] bool byPosition, in MenuItemInfo info);
 
     [LibraryImport("user32")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -246,6 +253,14 @@ internal static unsafe partial class NativeMethods
         public uint Compression, ImageSize;
         public int PixelsPerMeterX, PixelsPerMeterY;
         public uint ColorsUsed, ColorsImportant;
+    }
+
+    public struct MenuItemInfo
+    {
+        public uint Size, Mask, Type, State, Id;
+        public nint SubMenu, CheckedBitmap, UncheckedBitmap, ItemData, Text;
+        public uint TextLength;
+        public nint Bitmap;
     }
 
     public struct NotifyIconData

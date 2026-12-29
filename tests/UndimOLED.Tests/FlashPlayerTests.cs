@@ -4,25 +4,17 @@ using System.Runtime.InteropServices;
 namespace UndimOLED.Tests;
 
 /// <summary>Shows real windows, far outside the visible screen.</summary>
-public partial class StepPlayerTests
+public partial class FlashPlayerTests
 {
     private const int OffScreen = -30000;
 
-    // One step of each kind: white steps differ only in strength and time
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void Play_EachKindOfStep_TakesAtLeastItsTime(int index)
+    [Fact]
+    public void Play_WhiteFlash_TakesAtLeastItsTime()
     {
-        Step step = Step.All[index];
-        var atLeast = TimeSpan.FromMilliseconds(step.Milliseconds);
-        if (step.Kind == StepKind.White)
-            atLeast += 2 * StepPlayer.FadeTime;
-
+        var atLeast = FlashPlayer.Shown + 2 * FlashPlayer.FadeTime;
         long start = Stopwatch.GetTimestamp();
 
-        Assert.True(Player(() => true).Play(step));
+        Assert.True(Player(() => true).Play(0.04));
         Assert.True(Stopwatch.GetElapsedTime(start) >= atLeast);
     }
 
@@ -31,7 +23,7 @@ public partial class StepPlayerTests
     {
         int checks = 0;
 
-        bool finished = Player(() => ++checks < 3).Play(Step.All[2]);
+        bool finished = Player(() => ++checks < 3).Play(0.04);
 
         Assert.False(finished);
         Assert.Equal(3, checks);
@@ -39,7 +31,7 @@ public partial class StepPlayerTests
     }
 
     [Fact]
-    public void Play_ExitDuringAStep_StopsAndKeepsTheExitForTheMainLoop()
+    public void Play_ExitDuringAFlash_StopsAndKeepsTheExitForTheMainLoop()
     {
         bool finished = true, mayGoOn = true;
 
@@ -47,7 +39,7 @@ public partial class StepPlayerTests
         var thread = new Thread(() =>
         {
             NativeMethods.PostQuitMessage(0);
-            finished = Player(() => true).Play(Step.All[2]);
+            finished = Player(() => true).Play(0.04);
             mayGoOn = MessageLoop.HandleWaiting();
         });
         thread.Start();
@@ -60,7 +52,7 @@ public partial class StepPlayerTests
     [Fact]
     public void FadeStrength_WholeFade_GoesFromNothingToFullAndNeverBack()
     {
-        byte[] strengths = [.. Enumerable.Range(0, 101).Select(i => StepPlayer.FadeStrength(i / 100.0))];
+        byte[] strengths = [.. Enumerable.Range(0, 101).Select(i => FlashPlayer.FadeStrength(i / 100.0))];
 
         Assert.Equal(0, strengths[0]);
         Assert.Equal(255, strengths[100]);
@@ -87,5 +79,5 @@ public partial class StepPlayerTests
     [LibraryImport("user32")]
     private static partial uint GetWindowThreadProcessId(nint window, out int process);
 
-    private static StepPlayer Player(Func<bool> mayContinue) => new(OffScreen, OffScreen, 1920, 1080, mayContinue);
+    private static FlashPlayer Player(Func<bool> mayContinue) => new(OffScreen, OffScreen, 1920, 1080, mayContinue);
 }

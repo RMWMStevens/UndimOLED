@@ -42,19 +42,12 @@ internal sealed unsafe class Overlay : IDisposable
         // White with opacity a is stored as a in all four channels
         new(x, y, width, height, (column, row) => WhitePattern.Alpha(opacity, column, row) * 0x01010101u);
 
-    /// <summary>Opens an invisible overlay in one grey.</summary>
-    public static Overlay Solid(int x, int y, int width, int height, byte grey) =>
-        new(x, y, width, height, (_, _) => 0xFF000000u | grey * 0x010101u);
-
     public void SetStrength(byte strength)
     {
         var blend = NativeMethods.BlendFunction.WithStrength(strength);
         if (!NativeMethods.UpdateLayeredWindow(_window, 0, null, null, 0, null, 0, &blend, NativeMethods.UlwAlpha))
             throw new Win32Exception();
     }
-
-    public void MoveTo(int x, int y) =>
-        NativeMethods.SetWindowPos(_window, 0, x, y, 0, 0, NativeMethods.SwpNoSize | NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate);
 
     public void Dispose() => NativeMethods.DestroyWindow(_window);
 

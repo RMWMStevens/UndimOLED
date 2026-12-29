@@ -4,29 +4,30 @@ using System.Runtime.InteropServices;
 
 namespace UndimOLED;
 
-/// <summary>The tray icon, its menu, the two hotkeys and the automatic repeat.</summary>
+/// <summary>The tray icon, its menu and the automatic repeat.</summary>
 internal sealed unsafe class TrayApp : IDisposable
 {
     private const string ClassName = "UndimOLED.Tray";
     private const uint TrayMessage = NativeMethods.WmApp + 1;
-    private const int TryKey = 1, WorkedKey = 2, ExitCommand = 3;
+    private const int ExitCommand = 1, AutostartCommand = 2, BrightnessBase = 100, FrequencyBase = 200;
     private const uint CheckEveryMs = 5000;
 
     // Windows calls a static method, so it needs a way back to this object
     private static TrayApp? _current;
 
     private readonly AppFiles _files;
-    private readonly StepPicker _picker;
+    private readonly FlashTimer _timer = new(TimeProvider.System);
     private readonly nint _window;
     private readonly nint _icon;
     private readonly uint _taskbarCreated;
     private readonly HashSet<string> _loggedClasses = [];
+    private Settings _settings;
     private bool _isBusy;
 
     public TrayApp(AppFiles files)
     {
         _files = files;
-        _picker = new StepPicker(TimeProvider.System, files.ReadStep());
+        _settings = files.ReadSettings();
         _current = this;
         _window = CreateWindow();
         _icon = NativeMethods.LoadImage(
@@ -41,15 +42,8 @@ internal sealed unsafe class TrayApp : IDisposable
 
         _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
 
-        const uint Modifiers = NativeMethods.ModControl | NativeMethods.ModAlt | NativeMethods.ModNoRepeat;
-        if (!NativeMethods.RegisterHotKey(_window, TryKey, Modifiers, NativeMethods.VkF9)
-            || !NativeMethods.RegisterHotKey(_window, WorkedKey, Modifiers, NativeMethods.VkF10))
-        {
-            throw new InvalidOperationException("Another program uses Ctrl+Alt+F9 or Ctrl+Alt+F10. Close that program and start UndimOLED again.");
-        }
-
         UpdateIcon(NativeMethods.NimAdd);
-        _files.Log("started, " + State);
+        _files.Log("started, " + _settings.Tip);
 
         // Last, because the timer of a half-started app could close the error message
         if (NativeMethods.SetTimer(_window, 1, CheckEveryMs, 0) == 0)
@@ -58,8 +52,6 @@ internal sealed unsafe class TrayApp : IDisposable
 
     /// <summary>What went wrong while a message was handled. The program ends after it.</summary>
     public Exception? Failure { get; private set; }
-
-    private string State => _picker.Saved is { } saved ? $"repeats step {saved + 1}" : "waits for a dim";
 
     public void Dispose()
     {
@@ -98,9 +90,6 @@ internal sealed unsafe class TrayApp : IDisposable
     {
         switch (message)
         {
-            case NativeMethods.WmHotKey:
-                RunCommand((int)wParam);
-                return true;
             case NativeMethods.WmTimer:
                 Guard(Repeat);
                 return true;
@@ -122,21 +111,25 @@ internal sealed unsafe class TrayApp : IDisposable
 
     private void RunCommand(int command)
     {
-        switch (command)
+        if (command == ExitCommand)
         {
-            case TryKey:
-                Guard(TryNext);
-                break;
-            case WorkedKey:
-                Guard(Worked);
-                break;
-            case ExitCommand:
-                NativeMethods.PostQuitMessage(0);
-                break;
+            NativeMethods.PostQuitMessage(0);
+            return;
         }
+
+        if (command == AutostartCommand)
+        {
+            Guard(ToggleAutostart);
+            return;
+        }
+
+        if (command > BrightnessBase && command <= BrightnessBase + 10)
+            Guard(() => PickBrightness(command - BrightnessBase));
+        else if (command > FrequencyBase && command <= FrequencyBase + 5)
+            Guard(() => PickFrequency(command - FrequencyBase));
     }
 
-    // A step and the open menu handle messages too, so a key press or a timer tick during one is ignored.
+    // A flash and the open menu handle messages too, so a timer tick during one is ignored.
     private void Guard(Action action)
     {
         if (_isBusy)
@@ -153,44 +146,40 @@ internal sealed unsafe class TrayApp : IDisposable
         }
     }
 
-    private void TryNext()
+    private void ToggleAutostart()
     {
-        if (PauseReason() == PauseRule.FullScreen)
-        {
-            _files.Log("Ctrl+Alt+F9 ignored: " + PauseRule.FullScreen);
-            return;
-        }
-
-        // Time since the repeat interval last restarted: a step, a repeat or a full-screen sighting
-        string since = _picker.SinceLastRun is { } time ? $", {(int)time.TotalSeconds} s after the interval last restarted" : "";
-        int step = _picker.Next();
-        bool finished = Play(step);
-        _picker.PressDone();
-        _files.Log($"step {step + 1}: {Step.All[step].Name}{since}{(finished ? "" : ", stopped halfway")}");
+        bool on = !Autostart.IsOn();
+        Autostart.Set(on);
+        _files.Log(on ? "start with Windows on" : "start with Windows off");
     }
 
-    private void Worked()
+    private void PickBrightness(int percent)
     {
-        if (!_picker.Confirm())
-        {
-            _files.Log("Ctrl+Alt+F10 pressed before any step");
-            return;
-        }
+        _settings = _settings with { Brightness = percent };
+        _files.SaveSettings(_settings);
+        _files.Log($"brightness {percent}%");
+        UpdateIcon(NativeMethods.NimModify);
 
-        int step = _picker.Saved!.Value;
-        _files.SaveStep(step);
-        _files.Log($"WORKED: step {step + 1}: {Step.All[step].Name}");
+        // A full-screen app keeps the screen to itself: the pick is only saved
+        if (_timer.PickFlash(PauseReason()))
+            Play();
+    }
+
+    private void PickFrequency(int minutes)
+    {
+        _settings = _settings with { Minutes = minutes };
+        _files.SaveSettings(_settings);
+        _files.Log($"frequency {minutes} min");
         UpdateIcon(NativeMethods.NimModify);
     }
 
     private void Repeat()
     {
-        int? step = _picker.RepeatTick(PauseReason());
-        if (step is null)
+        if (!_timer.Tick(PauseReason(), _settings.Interval))
             return;
 
         LogFrontWindow();
-        Play(step.Value);
+        Play();
     }
 
     // Once per kind of window: shows which one it was when a repeat comes at a bad moment.
@@ -203,12 +192,11 @@ internal sealed unsafe class TrayApp : IDisposable
             _files.Log($"repeat in front of {front}");
     }
 
-    // Only a full-screen app stops a step halfway. The other reasons can come and go while you switch windows.
-    private static bool Play(int step)
+    private void Play()
     {
         int width = NativeMethods.GetSystemMetrics(NativeMethods.SmCxScreen);
         int height = NativeMethods.GetSystemMetrics(NativeMethods.SmCyScreen);
-        return new StepPlayer(0, 0, width, height, () => PauseReason() != PauseRule.FullScreen).Play(Step.All[step]);
+        new FlashPlayer(0, 0, width, height, () => PauseReason() != PauseRule.FullScreen).Play(_settings.Brightness / 100.0);
     }
 
     private static string? PauseReason() =>
@@ -217,10 +205,25 @@ internal sealed unsafe class TrayApp : IDisposable
     private int ShowMenu()
     {
         nint menu = NativeMethods.CreatePopupMenu();
+        nint brightnessMenu = NativeMethods.CreatePopupMenu();
+        nint frequencyMenu = NativeMethods.CreatePopupMenu();
         try
         {
-            NativeMethods.AppendMenu(menu, 0, TryKey, "Screen is dim: try the next step\tCtrl+Alt+F9");
-            NativeMethods.AppendMenu(menu, 0, WorkedKey, "That step worked\tCtrl+Alt+F10");
+            foreach (int percent in Settings.BrightnessChoices)
+            {
+                NativeMethods.AppendMenu(brightnessMenu, 0, BrightnessBase + percent, $"{percent}%");
+                NativeMethods.SetRadioCheck(brightnessMenu, (uint)(BrightnessBase + percent), percent == _settings.Brightness);
+            }
+            NativeMethods.AppendMenu(menu, NativeMethods.MfPopup, brightnessMenu, $"Brightness: {_settings.Brightness}%");
+
+            foreach (int minutes in Settings.MinuteChoices)
+            {
+                NativeMethods.AppendMenu(frequencyMenu, 0, FrequencyBase + minutes, $"{minutes} min");
+                NativeMethods.SetRadioCheck(frequencyMenu, (uint)(FrequencyBase + minutes), minutes == _settings.Minutes);
+            }
+            NativeMethods.AppendMenu(menu, NativeMethods.MfPopup, frequencyMenu, $"Frequency: {_settings.Minutes} min");
+
+            NativeMethods.AppendMenu(menu, Autostart.IsOn() ? NativeMethods.MfChecked : 0, AutostartCommand, "Start with Windows");
             NativeMethods.AppendMenu(menu, NativeMethods.MfSeparator, 0, null);
             NativeMethods.AppendMenu(menu, 0, ExitCommand, "Exit");
             NativeMethods.GetCursorPos(out var mouse);
@@ -232,6 +235,7 @@ internal sealed unsafe class TrayApp : IDisposable
         }
         finally
         {
+            // DestroyMenu also destroys the submenus
             NativeMethods.DestroyMenu(menu);
         }
     }
@@ -247,7 +251,7 @@ internal sealed unsafe class TrayApp : IDisposable
             CallbackMessage = TrayMessage,
             Icon = _icon,
         };
-        ("UndimOLED: " + State).CopyTo(new Span<char>(data.Tip, NativeMethods.NotifyIconData.TipLength));
+        _settings.Tip.CopyTo(new Span<char>(data.Tip, NativeMethods.NotifyIconData.TipLength));
         NativeMethods.ShellNotifyIcon(action, data);
     }
 }
