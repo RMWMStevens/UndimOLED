@@ -27,7 +27,7 @@ internal static unsafe partial class NativeMethods
     public const nint ApplicationIcon = 32512;
     public const uint ImageIcon = 1;
     public const uint MfChecked = 8, MfPopup = 0x10, MfSeparator = 0x800, TpmRightButton = 2, TpmReturnCommand = 0x100;
-    public const uint MiimState = 1, MiimType = 0x10, MftRadioCheck = 0x200, MfsChecked = 8, MfsUnchecked = 0;
+    public const uint MiimState = 1, MiimFType = 0x100, MftRadioCheck = 0x200, MfsChecked = 8, MfsUnchecked = 0;
     public const uint MbIconError = 0x10;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
@@ -51,13 +51,14 @@ internal static unsafe partial class NativeMethods
         }
     }
 
-    /// <summary>Marks an item as one of a chosen-one list: a dot at the checked item, not a tick.</summary>
+    /// <summary>Marks an item as one of a chosen-one list: a dot at the checked item, not a tick.
+    /// Uses MIIM_FTYPE: the legacy MIIM_TYPE clears the item text.</summary>
     public static void SetRadioCheck(nint menu, uint id, bool isChecked)
     {
         var info = new MenuItemInfo
         {
             Size = (uint)sizeof(MenuItemInfo),
-            Mask = MiimState | MiimType,
+            Mask = MiimState | MiimFType,
             Type = MftRadioCheck,
             State = isChecked ? MfsChecked : MfsUnchecked,
         };
