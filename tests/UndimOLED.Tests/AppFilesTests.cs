@@ -21,7 +21,7 @@ public sealed class AppFilesTests : IDisposable
 
     [Theory]
     [InlineData("0")]
-    [InlineData("9")]
+    [InlineData("10")]
     [InlineData("three")]
     public void ReadStep_WrongContent_SaysWhichFileToDelete(string content)
     {

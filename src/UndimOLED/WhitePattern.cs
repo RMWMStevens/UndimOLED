@@ -1,7 +1,7 @@
 namespace UndimOLED;
 
 /// <summary>
-/// Makes a fade look smooth. White at 3% is only 8 of the 255 brightness levels, so a plain fade shows 8 jumps.
+/// Makes a fade look smooth. White at 4% is only 10 of the 255 brightness levels, so a plain fade shows 10 jumps.
 /// Here each pixel gets a slightly different opacity, so the pixels reach the next level at different moments.
 /// </summary>
 internal static class WhitePattern

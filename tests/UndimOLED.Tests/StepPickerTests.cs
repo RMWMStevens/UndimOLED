@@ -13,7 +13,7 @@ public class StepPickerTests
 
         int[] steps = [.. Enumerable.Range(0, Step.All.Count + 1).Select(_ => Press(picker))];
 
-        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7, 0], steps);
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7, 8, 0], steps);
     }
 
     [Fact]
