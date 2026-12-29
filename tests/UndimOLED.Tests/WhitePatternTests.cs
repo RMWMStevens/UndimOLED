@@ -14,11 +14,11 @@ public class WhitePatternTests
     [Fact]
     public void Alpha_FullWhite_HasNoPattern() => Assert.All(Block(1), alpha => Assert.Equal(255, alpha));
 
-    // The average brightness of a black screen during the fade. Without the pattern it has 9 levels, 1 apart.
+    // The average brightness of a black screen during the fade. Without the pattern it has 11 levels, 1 apart.
     [Fact]
-    public void Alpha_FadeToThreePercent_GrowsInSmallJumps()
+    public void Alpha_FadeToFourPercent_GrowsInSmallJumps()
     {
-        byte[] block = Block(0.03);
+        byte[] block = Block(0.04);
         double[] brightness = [.. Enumerable.Range(0, 256).Select(strength => block.Average(alpha => Math.Round(alpha * strength / 255.0)))];
         double largestJump = brightness.Zip(brightness.Skip(1), (from, to) => to - from).Max();
 

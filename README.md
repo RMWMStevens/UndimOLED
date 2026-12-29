@@ -8,7 +8,7 @@ A small Windows tray app for OLED monitors that dim themselves while you work. I
 
 My OLED monitor (a Philips Evnia 42M2N8900) gets darker by itself when I work in small windows for a while, and no setting in its menu stops that. I think the monitor protects itself against a picture that stands still, but that's a guess. Opening a bright website brought the brightness back, so I made something that does that for me, only much less visible.
 
-On my monitor a white flash of 3% didn't bring the brightness back, and one of 10% without a fade did. Whether repeating that flash with the app's fade prevents the next dim isn't proven yet. I made it for my own monitor, so on yours another step may be needed, or none may work.
+On my monitor a white flash of 3% didn't bring the brightness back, and one of 10% without a fade did. The white steps therefore run from 4% to 10%, in steps of 1%. Whether repeating that flash with the app's fade prevents the next dim isn't proven yet. I made it for my own monitor, so on yours another step may be needed, or none may work.
 
 ## Setup
 
@@ -27,12 +27,12 @@ To get rid of it, exit the app and delete the file and the folder `%LOCALAPPDATA
 
 Start it before the screen dims, because starting a program can already bring the brightness back. Then wait for a dim:
 
-1. **The screen is dim:** press Ctrl + Alt + F9. Each press tries the next of 8 steps, from a small grey block to a fully white screen of 2 seconds. A white flash also fades in and out, 1 second each. Wait until a step is gone before you press either hotkey, because a press during a step is ignored.
+1. **The screen is dim:** press Ctrl + Alt + F9. Each press tries the next of 9 steps: a small grey block, a dark window, and then a full screen white of 4%, 5%, 6%, 7%, 8%, 9% and 10%. A white flash also fades in and out, 1 second each. Wait until a step is gone before you press either hotkey, because a press during a step is ignored.
 2. **The brightness is back:** press Ctrl + Alt + F10. The app remembers that step and repeats it every 2 minutes from now on.
 
 If the screen still dims after that, press Ctrl + Alt + F9 again: it starts just above the step you saved. Both are in the menu of the tray icon too, and so is **Exit**.
 
-⚠️ The strongest steps are a fully white screen. Don't use them if you're sensitive to flashes.
+⚠️ Steps 3 to 9 fill the whole screen with white. Don't use them if you're sensitive to flashes.
 
 ## When it does nothing
 
@@ -51,7 +51,7 @@ A game in a normal window looks like any other program to Windows, so there it d
 
 ## How the fade stays smooth
 
-White at 3% is only 8 of the 255 brightness levels a screen has, so a plain fade shows about 8 jumps, and on a black background you see each one. So every pixel gets a slightly different opacity, and they reach the next level at different moments. On my screen the brightness now changes in 103 small steps instead of 14 large ones (7 up and 7 down), over one fade in and out (measured in December 2026).
+White at 4% is only 10 of the 255 brightness levels a screen has, so a plain fade shows about 10 jumps, and on a black background you see each one. So every pixel gets a slightly different opacity, and they reach the next level at different moments. Measured at 3%, the softest step at the time, in December 2026: on my screen the pattern turned one fade into 103 small steps instead of 14 large ones (7 up and 7 down).
 
 ## Build it yourself
 

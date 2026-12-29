@@ -161,8 +161,8 @@ internal sealed unsafe class TrayApp : IDisposable
             return;
         }
 
-        // Shows whether the time between two repeats is too long
-        string since = _picker.SinceLastRun is { } time ? $", {(int)time.TotalSeconds} s after the last step or repeat" : "";
+        // Time since the repeat interval last restarted: a step, a repeat or a full-screen sighting
+        string since = _picker.SinceLastRun is { } time ? $", {(int)time.TotalSeconds} s after the interval last restarted" : "";
         int step = _picker.Next();
         bool finished = Play(step);
         _picker.PressDone();
@@ -185,12 +185,12 @@ internal sealed unsafe class TrayApp : IDisposable
 
     private void Repeat()
     {
-        if (!_picker.RepeatIsDue || PauseReason() is not null)
+        int? step = _picker.RepeatTick(PauseReason());
+        if (step is null)
             return;
 
         LogFrontWindow();
-        if (Play(_picker.Saved!.Value))
-            _picker.RunDone();
+        Play(step.Value);
     }
 
     // Once per kind of window: shows which one it was when a repeat comes at a bad moment.
