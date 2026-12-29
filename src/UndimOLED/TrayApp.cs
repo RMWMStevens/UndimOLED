@@ -161,8 +161,8 @@ internal sealed unsafe class TrayApp : IDisposable
             return;
         }
 
-        // Time since the timer last restarted: a step, a repeat or a full-screen sighting
-        string since = _picker.SinceLastRun is { } time ? $", {(int)time.TotalSeconds} s after the timer last restarted" : "";
+        // Time since the repeat interval last restarted: a step, a repeat or a full-screen sighting
+        string since = _picker.SinceLastRun is { } time ? $", {(int)time.TotalSeconds} s after the interval last restarted" : "";
         int step = _picker.Next();
         bool finished = Play(step);
         _picker.PressDone();
