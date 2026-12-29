@@ -19,6 +19,24 @@ internal sealed class StepPicker(TimeProvider clock, int? saved)
 
     public bool RepeatIsDue => Saved is not null && (SinceLastRun is not { } since || since >= RepeatEvery);
 
+    /// <summary>Returns the step a timer tick must flash, or null.
+    /// Full screen restarts the interval, so a flash never comes right on alt-tab.
+    /// A returned step counts as run, also when the flash stops halfway.</summary>
+    public int? RepeatTick(string? pauseReason)
+    {
+        if (pauseReason == PauseRule.FullScreen)
+        {
+            RunDone();
+            return null;
+        }
+
+        if (pauseReason is not null || !RepeatIsDue)
+            return null;
+
+        RunDone();
+        return Saved;
+    }
+
     /// <summary>Returns the next stronger step. A new dim starts just above the saved step.</summary>
     public int Next()
     {

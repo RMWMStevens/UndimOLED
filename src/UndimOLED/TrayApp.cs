@@ -185,12 +185,12 @@ internal sealed unsafe class TrayApp : IDisposable
 
     private void Repeat()
     {
-        if (!_picker.RepeatIsDue || PauseReason() is not null)
+        int? step = _picker.RepeatTick(PauseReason());
+        if (step is null)
             return;
 
         LogFrontWindow();
-        if (Play(_picker.Saved!.Value))
-            _picker.RunDone();
+        Play(step.Value);
     }
 
     // Once per kind of window: shows which one it was when a repeat comes at a bad moment.
