@@ -1,6 +1,6 @@
 namespace UndimOLED;
 
-/// <summary>The brightness and the rhythm, as the menu shows and saves them.</summary>
+/// <summary>The brightness and the frequency, as the menu shows and saves them.</summary>
 internal sealed record Settings(int Brightness, int Minutes)
 {
     public static readonly int[] BrightnessChoices = [3, 4, 5, 6, 7, 8, 9, 10];
