@@ -29,7 +29,7 @@ Right-click the tray icon (a left click does the same) for the menu:
 
 - **Brightness: 4%** opens a list from 3% to 10%. A pick saves at once and flashes once, so you see what you picked. Not while a game or video is full screen: the pick is then only saved.
 - **Frequency: 2 min** opens a list of 1, 2, 3, 4 and 5 minutes. The new frequency counts from the last flash, so a shorter one can flash at the next check.
-- **Start with Windows** starts the app at each sign-in when ticked. The tick shows only when Windows starts this exe.
+- **Start with Windows** starts the app at each sign-in when ticked. If you made a shortcut in the Startup folder for an earlier version, delete it before you tick this, or the app starts twice.
 - **Exit** stops the app.
 
 The tooltip next to the clock shows your picks, such as `4%, every 2 min`. They are saved in `%LOCALAPPDATA%\UndimOLED\settings.txt` and survive a restart.
