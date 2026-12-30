@@ -123,10 +123,10 @@ internal sealed unsafe class TrayApp : IDisposable
             return;
         }
 
-        if (command > BrightnessBase && command <= BrightnessBase + 10)
-            Guard(() => PickBrightness(command - BrightnessBase));
-        else if (command > FrequencyBase && command <= FrequencyBase + 5)
+        if (command > FrequencyBase)
             Guard(() => PickFrequency(command - FrequencyBase));
+        else if (command > BrightnessBase)
+            Guard(() => PickBrightness(command - BrightnessBase));
     }
 
     // A flash and the open menu handle messages too, so a timer tick during one is ignored.
