@@ -8,16 +8,18 @@ public partial class FlashPlayerTests
 {
     private const int OffScreen = -30000;
     private const string NeedsWindows = "Opens real windows through user32; runs on Windows and in CI.";
+    private static readonly TimeSpan NormalFade = TimeSpan.FromSeconds(1);
 
     [Fact]
-    public void Play_WhiteFlash_TakesAtLeastItsTime()
+    public void Play_TwoSecondFade_TakesAtLeastItsTime()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), NeedsWindows);
 
-        var atLeast = FlashPlayer.Shown + 2 * FlashPlayer.FadeTime;
+        var fade = TimeSpan.FromSeconds(2);
+        var atLeast = FlashPlayer.Shown + 2 * fade;
         long start = Stopwatch.GetTimestamp();
 
-        Assert.True(Player(() => true).Play(0.04));
+        Assert.True(Player(() => true, fade).Play(0.04));
         Assert.True(Stopwatch.GetElapsedTime(start) >= atLeast);
     }
 
@@ -86,5 +88,6 @@ public partial class FlashPlayerTests
     [LibraryImport("user32")]
     private static partial uint GetWindowThreadProcessId(nint window, out int process);
 
-    private static FlashPlayer Player(Func<bool> mayContinue) => new(OffScreen, OffScreen, 1920, 1080, mayContinue);
+    private static FlashPlayer Player(Func<bool> mayContinue, TimeSpan? fadeTime = null) =>
+        new(OffScreen, OffScreen, 1920, 1080, mayContinue, fadeTime ?? NormalFade);
 }

@@ -26,7 +26,7 @@ internal sealed class FlashTimer(TimeProvider clock)
         return true;
     }
 
-    /// <summary>A brightness pick flashes at once and restarts the interval.
+    /// <summary>A brightness or flash length pick flashes at once and restarts the interval.
     /// A full-screen app keeps the screen to itself: no flash, and the interval is left alone.</summary>
     public bool PickFlash(string? pauseReason)
     {
