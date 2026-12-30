@@ -3,14 +3,17 @@ using System.Runtime.InteropServices;
 
 namespace UndimOLED.Tests;
 
-/// <summary>Shows real windows, far outside the visible screen.</summary>
+/// <summary>Shows real windows, far outside the visible screen. Off Windows, the tests that open them skip.</summary>
 public partial class FlashPlayerTests
 {
     private const int OffScreen = -30000;
+    private const string NeedsWindows = "Opens real windows through user32; runs on Windows and in CI.";
 
     [Fact]
     public void Play_WhiteFlash_TakesAtLeastItsTime()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), NeedsWindows);
+
         var atLeast = FlashPlayer.Shown + 2 * FlashPlayer.FadeTime;
         long start = Stopwatch.GetTimestamp();
 
@@ -21,6 +24,8 @@ public partial class FlashPlayerTests
     [Fact]
     public void Play_GameStartsHalfway_StopsAtOnce()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), NeedsWindows);
+
         int checks = 0;
 
         bool finished = Player(() => ++checks < 3).Play(0.04);
@@ -33,6 +38,8 @@ public partial class FlashPlayerTests
     [Fact]
     public void Play_ExitDuringAFlash_StopsAndKeepsTheExitForTheMainLoop()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), NeedsWindows);
+
         bool finished = true, mayGoOn = true;
 
         // Its own thread, because the exit message stays behind in the queue of the thread
