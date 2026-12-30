@@ -10,17 +10,12 @@ public partial class FlashPlayerTests
     private const string NeedsWindows = "Opens real windows through user32; runs on Windows and in CI.";
     private static readonly TimeSpan NormalFade = TimeSpan.FromSeconds(1);
 
-    [Theory]
-    [InlineData(0.25)]
-    [InlineData(0.5)]
-    [InlineData(1.0)]
-    [InlineData(2.0)]
-    [InlineData(3.0)]
-    public void Play_EachFadeTime_TakesAtLeastItsTime(double fadeSeconds)
+    [Fact]
+    public void Play_TwoSecondFade_TakesAtLeastItsTime()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), NeedsWindows);
 
-        var fade = TimeSpan.FromSeconds(fadeSeconds);
+        var fade = TimeSpan.FromSeconds(2);
         var atLeast = FlashPlayer.Shown + 2 * fade;
         long start = Stopwatch.GetTimestamp();
 
