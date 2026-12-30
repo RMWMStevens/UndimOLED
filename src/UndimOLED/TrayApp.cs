@@ -212,15 +212,15 @@ internal sealed unsafe class TrayApp : IDisposable
             foreach (int percent in Settings.BrightnessChoices)
             {
                 NativeMethods.AppendMenu(brightnessMenu, 0, BrightnessBase + percent, $"{percent}%");
-                NativeMethods.SetRadioCheck(brightnessMenu, (uint)(BrightnessBase + percent), percent == _settings.Brightness);
             }
+            CheckRadio(brightnessMenu, BrightnessBase, Settings.BrightnessChoices, _settings.Brightness);
             NativeMethods.AppendMenu(menu, NativeMethods.MfPopup, brightnessMenu, $"Brightness: {_settings.Brightness}%");
 
             foreach (int minutes in Settings.MinuteChoices)
             {
                 NativeMethods.AppendMenu(frequencyMenu, 0, FrequencyBase + minutes, $"{minutes} min");
-                NativeMethods.SetRadioCheck(frequencyMenu, (uint)(FrequencyBase + minutes), minutes == _settings.Minutes);
             }
+            CheckRadio(frequencyMenu, FrequencyBase, Settings.MinuteChoices, _settings.Minutes);
             NativeMethods.AppendMenu(menu, NativeMethods.MfPopup, frequencyMenu, $"Frequency: {_settings.Minutes} min");
 
             NativeMethods.AppendMenu(menu, Autostart.IsOn() ? NativeMethods.MfChecked : 0, AutostartCommand, "Start with Windows");
@@ -238,6 +238,14 @@ internal sealed unsafe class TrayApp : IDisposable
             // DestroyMenu also destroys the submenus
             NativeMethods.DestroyMenu(menu);
         }
+    }
+
+    // One call puts the dot on the picked item and clears the others in the range; it never touches the item text.
+    private static void CheckRadio(nint menu, int commandBase, int[] choices, int current)
+    {
+        if (!NativeMethods.CheckMenuRadioItem(
+            menu, (uint)(commandBase + choices[0]), (uint)(commandBase + choices[^1]), (uint)(commandBase + current), 0))
+            throw new Win32Exception();
     }
 
     private void UpdateIcon(uint action)

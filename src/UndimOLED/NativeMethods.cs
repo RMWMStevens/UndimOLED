@@ -27,7 +27,6 @@ internal static unsafe partial class NativeMethods
     public const nint ApplicationIcon = 32512;
     public const uint ImageIcon = 1;
     public const uint MfChecked = 8, MfPopup = 0x10, MfSeparator = 0x800, TpmRightButton = 2, TpmReturnCommand = 0x100;
-    public const uint MiimState = 1, MiimFType = 0x100, MftRadioCheck = 0x200, MfsChecked = 8, MfsUnchecked = 0;
     public const uint MbIconError = 0x10;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
@@ -49,21 +48,6 @@ internal static unsafe partial class NativeMethods
             if (RegisterClassEx(windowClass) == 0)
                 throw new Win32Exception();
         }
-    }
-
-    /// <summary>Marks an item as one of a chosen-one list: a dot at the checked item, not a tick.
-    /// Uses MIIM_FTYPE: the legacy MIIM_TYPE clears the item text.</summary>
-    public static void SetRadioCheck(nint menu, uint id, bool isChecked)
-    {
-        var info = new MenuItemInfo
-        {
-            Size = (uint)sizeof(MenuItemInfo),
-            Mask = MiimState | MiimFType,
-            Type = MftRadioCheck,
-            State = isChecked ? MfsChecked : MfsUnchecked,
-        };
-        if (!SetMenuItemInfo(menu, id, false, in info))
-            throw new Win32Exception();
     }
 
     [LibraryImport("kernel32", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16)]
@@ -128,13 +112,13 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32")]
     public static partial int TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint window, nint area);
 
+    [LibraryImport("user32", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool CheckMenuRadioItem(nint menu, uint first, uint last, uint check, uint flags);
+
     [LibraryImport("user32")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool DestroyMenu(nint menu);
-
-    [LibraryImport("user32", EntryPoint = "SetMenuItemInfoW", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool SetMenuItemInfo(nint menu, uint item, [MarshalAs(UnmanagedType.Bool)] bool byPosition, in MenuItemInfo info);
 
     [LibraryImport("user32")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -254,14 +238,6 @@ internal static unsafe partial class NativeMethods
         public uint Compression, ImageSize;
         public int PixelsPerMeterX, PixelsPerMeterY;
         public uint ColorsUsed, ColorsImportant;
-    }
-
-    public struct MenuItemInfo
-    {
-        public uint Size, Mask, Type, State, Id;
-        public nint SubMenu, CheckedBitmap, UncheckedBitmap, ItemData, Text;
-        public uint TextLength;
-        public nint Bitmap;
     }
 
     public struct NotifyIconData
