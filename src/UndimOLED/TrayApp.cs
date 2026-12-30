@@ -159,32 +159,29 @@ internal sealed unsafe class TrayApp : IDisposable
         _files.Log(on ? "start with Windows on" : "start with Windows off");
     }
 
-    private void PickBrightness(int percent)
-    {
-        _settings = _settings with { Brightness = percent };
-        _files.SaveSettings(_settings);
-        _files.Log($"brightness {percent}%");
-        UpdateIcon(NativeMethods.NimModify);
+    private void PickBrightness(int percent) =>
+        SaveAndFlash(_settings with { Brightness = percent }, $"brightness {percent}%");
 
-        // A full-screen app keeps the screen to itself: the pick is only saved
-        if (_timer.PickFlash(PauseReason()))
-            Play();
-    }
-
-    private void PickFrequency(int minutes)
-    {
-        _settings = _settings with { Minutes = minutes };
-        _files.SaveSettings(_settings);
-        _files.Log($"frequency {minutes} min");
-        UpdateIcon(NativeMethods.NimModify);
-    }
+    private void PickFrequency(int minutes) =>
+        Save(_settings with { Minutes = minutes }, $"frequency {minutes} min");
 
     private void PickFlash(FlashLength flash)
     {
-        _settings = _settings with { Flash = flash };
-        _files.SaveSettings(_settings);
-        _files.Log($"flash {_settings.FlashWord}");
+        Settings settings = _settings with { Flash = flash };
+        SaveAndFlash(settings, $"flash {settings.FlashWord}");
+    }
+
+    private void Save(Settings settings, string logText)
+    {
+        _settings = settings;
+        _files.SaveSettings(settings);
+        _files.Log(logText);
         UpdateIcon(NativeMethods.NimModify);
+    }
+
+    private void SaveAndFlash(Settings settings, string logText)
+    {
+        Save(settings, logText);
 
         // A full-screen app keeps the screen to itself: the pick is only saved
         if (_timer.PickFlash(PauseReason()))
