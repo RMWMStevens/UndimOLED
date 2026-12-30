@@ -21,7 +21,7 @@ There's no installer, just one file:
 
 The app isn't signed, so Windows may show a warning the first time.
 
-To get rid of it, exit the app and delete the file and the folder `%LOCALAPPDATA%\UndimOLED`.
+To get rid of it, untick **Start with Windows**, exit the app, and delete the file and the folder `%LOCALAPPDATA%\UndimOLED`.
 
 ## Usage
 
