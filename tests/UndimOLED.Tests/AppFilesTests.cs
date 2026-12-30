@@ -54,6 +54,7 @@ public sealed class AppFilesTests : IDisposable
     [InlineData("")]
     [InlineData("4")]
     [InlineData("4\n2\n3")]
+    [InlineData("4\n2\nLong\n5")]
     [InlineData("4\n2\n0")]
     [InlineData("4\n2\nFast")]
     [InlineData("4\n2\nlong")]
