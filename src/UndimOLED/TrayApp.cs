@@ -128,7 +128,7 @@ internal sealed unsafe class TrayApp : IDisposable
 
         // The flash range comes first: a flash pick must not read as a frequency
         if (command > FlashBase)
-            Guard(() => PickFlash((FlashLength)(command - FlashBase)));
+            Guard(() => PickFlashLength((FlashLength)(command - FlashBase)));
         else if (command > FrequencyBase)
             Guard(() => PickFrequency(command - FrequencyBase));
         else if (command > BrightnessBase)
@@ -165,7 +165,7 @@ internal sealed unsafe class TrayApp : IDisposable
     private void PickFrequency(int minutes) =>
         Save(_settings with { Minutes = minutes }, $"frequency {minutes} min");
 
-    private void PickFlash(FlashLength flash)
+    private void PickFlashLength(FlashLength flash)
     {
         Settings settings = _settings with { Flash = flash };
         SaveAndFlash(settings, $"flash {settings.FlashWord}");
