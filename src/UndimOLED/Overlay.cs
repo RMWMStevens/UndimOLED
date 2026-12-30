@@ -9,7 +9,7 @@ internal sealed unsafe class Overlay : IDisposable
     private static bool _classIsRegistered;
     private readonly nint _window;
 
-    private Overlay(int x, int y, int width, int height, Func<int, int, uint> pixel)
+    private Overlay(int x, int y, int width, int height, double opacity)
     {
         if (!_classIsRegistered)
         {
@@ -26,7 +26,7 @@ internal sealed unsafe class Overlay : IDisposable
 
         try
         {
-            SetPicture(width, height, pixel);
+            SetPicture(width, height, opacity);
         }
         catch
         {
@@ -39,8 +39,7 @@ internal sealed unsafe class Overlay : IDisposable
 
     /// <summary>Opens an invisible white overlay. SetStrength(255) gives it the asked opacity.</summary>
     public static Overlay White(int x, int y, int width, int height, double opacity) =>
-        // White with opacity a is stored as a in all four channels
-        new(x, y, width, height, (column, row) => WhitePattern.Alpha(opacity, column, row) * 0x01010101u);
+        new(x, y, width, height, opacity);
 
     public void SetStrength(byte strength)
     {
@@ -52,7 +51,7 @@ internal sealed unsafe class Overlay : IDisposable
     public void Dispose() => NativeMethods.DestroyWindow(_window);
 
     // The picture repeats every 8 pixels, so 8 rows are drawn and the rest is copied.
-    private void SetPicture(int width, int height, Func<int, int, uint> pixel)
+    private void SetPicture(int width, int height, double opacity)
     {
         var header = new NativeMethods.BitmapHeader
         {
@@ -82,7 +81,8 @@ internal sealed unsafe class Overlay : IDisposable
 
                 for (int column = 0; column < width; column++)
                 {
-                    target[column] = pixel(column % WhitePattern.Size, row);
+                    // White with opacity a is stored as a in all four channels
+                    target[column] = WhitePattern.Alpha(opacity, column % WhitePattern.Size, row) * 0x01010101u;
                 }
             }
 
