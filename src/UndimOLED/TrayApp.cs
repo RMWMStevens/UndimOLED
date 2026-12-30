@@ -199,8 +199,17 @@ internal sealed unsafe class TrayApp : IDisposable
         new FlashPlayer(0, 0, width, height, () => PauseReason() != PauseRule.FullScreen).Play(_settings.Brightness / 100.0);
     }
 
-    private static string? PauseReason() =>
-        PauseRule.Check(Desktop.GetFrontWindow(), Desktop.GetUserState(), Desktop.GetIdleTime());
+    private static string? PauseReason()
+    {
+        FrontWindow front = Desktop.GetFrontWindow();
+
+        // The menu puts the app's own hidden window in front, so it can hide a full-screen app.
+        // Then judge the window at the middle of the screen instead.
+        if (Desktop.IsOwnWindow(front))
+            front = Desktop.GetScreenWindow();
+
+        return PauseRule.Check(front, Desktop.GetUserState(), Desktop.GetIdleTime());
+    }
 
     private int ShowMenu()
     {

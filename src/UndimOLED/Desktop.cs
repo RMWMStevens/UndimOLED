@@ -8,9 +8,31 @@ internal static unsafe class Desktop
     // Some games stay a pixel short of the screen on purpose
     private const int EdgeTolerance = 2;
 
-    public static FrontWindow GetFrontWindow()
+    // The class names of this app's own windows share this prefix
+    private const string OwnClassPrefix = "UndimOLED.";
+
+    public static FrontWindow GetFrontWindow() => Describe(NativeMethods.GetForegroundWindow());
+
+    /// <summary>The top-level window at the middle of the main screen. The menu puts the app's own
+    /// hidden window in front, so a pick must judge this window instead. Own windows count as
+    /// nothing: during a flash the overlay itself is at that point.</summary>
+    public static FrontWindow GetScreenWindow()
     {
-        nint window = NativeMethods.GetForegroundWindow();
+        var middle = new NativeMethods.Point
+        {
+            X = NativeMethods.GetSystemMetrics(NativeMethods.SmCxScreen) / 2,
+            Y = NativeMethods.GetSystemMetrics(NativeMethods.SmCyScreen) / 2,
+        };
+        FrontWindow window = Describe(NativeMethods.GetAncestor(NativeMethods.WindowFromPoint(middle), NativeMethods.GaRoot));
+        return IsOwnWindow(window) ? new FrontWindow("", false, false, false) : window;
+    }
+
+    /// <summary>True for this app's own windows, which can stand in front of what the user sees.</summary>
+    internal static bool IsOwnWindow(FrontWindow window) =>
+        window.ClassName.StartsWith(OwnClassPrefix, StringComparison.Ordinal);
+
+    private static FrontWindow Describe(nint window)
+    {
         if (window == 0)
             return new FrontWindow("", false, false, false);
 

@@ -14,6 +14,7 @@ internal static unsafe partial class NativeMethods
     public const uint WsPopup = 0x80000000;
     public const nint WsCaption = 0xC00000, WsMaximize = 0x1000000;
     public const int GwlStyle = -16;
+    public const uint GaRoot = 2;
     public const uint WsExTopmost = 0x8, WsExTransparent = 0x20, WsExToolWindow = 0x80;
     public const uint WsExLayered = 0x80000, WsExNoActivate = 0x8000000;
     public const int SwShowNoActivate = 4;
@@ -123,6 +124,12 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetCursorPos(out Point point);
+
+    [LibraryImport("user32")]
+    public static partial nint WindowFromPoint(Point point);
+
+    [LibraryImport("user32")]
+    public static partial nint GetAncestor(nint window, uint flags);
 
     [LibraryImport("user32")]
     [return: MarshalAs(UnmanagedType.Bool)]
