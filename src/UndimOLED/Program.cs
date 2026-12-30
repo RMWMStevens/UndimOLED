@@ -6,7 +6,7 @@ internal static class Program
     {
         using var single = new Mutex(true, "UndimOLED", out bool isFirst);
         if (!isFirst)
-            return ShowError("UndimOLED already runs: look for its icon next to the clock.");
+            return ShowError("Already running.");
 
         try
         {

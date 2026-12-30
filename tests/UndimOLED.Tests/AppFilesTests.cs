@@ -8,28 +8,40 @@ public sealed class AppFilesTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     [Fact]
-    public void ReadStep_NothingSaved_ReturnsNull() => Assert.Null(new AppFiles(_folder).ReadStep());
+    public void ReadSettings_NoFile_ReturnsTheDefaults()
+    {
+        Settings settings = new AppFiles(_folder).ReadSettings();
+
+        Assert.Equal(4, settings.Brightness);
+        Assert.Equal(2, settings.Minutes);
+    }
 
     [Fact]
-    public void ReadStep_AfterSave_ReturnsTheSameStep()
+    public void ReadSettings_AfterSave_ReturnsTheSame()
     {
-        new AppFiles(_folder).SaveStep(3);
+        new AppFiles(_folder).SaveSettings(new Settings(7, 3));
 
-        Assert.Equal("4", File.ReadAllText(Path.Combine(_folder, "step.txt")));
-        Assert.Equal(3, new AppFiles(_folder).ReadStep());
+        Assert.Equal("7\n3\n", File.ReadAllText(Path.Combine(_folder, "settings.txt")));
+        Assert.Equal(new Settings(7, 3), new AppFiles(_folder).ReadSettings());
     }
 
     [Theory]
-    [InlineData("0")]
-    [InlineData("10")]
-    [InlineData("three")]
-    public void ReadStep_WrongContent_SaysWhichFileToDelete(string content)
+    [InlineData("")]
+    [InlineData("4")]
+    [InlineData("4\n2\n3")]
+    [InlineData("0\n2")]
+    [InlineData("11\n2")]
+    [InlineData("4\n0")]
+    [InlineData("4\n6")]
+    [InlineData("three\n2")]
+    public void ReadSettings_WrongContent_SaysWhichFileToDelete(string content)
     {
         var files = new AppFiles(_folder);
-        File.WriteAllText(Path.Combine(_folder, "step.txt"), content);
+        File.WriteAllText(Path.Combine(_folder, "settings.txt"), content);
 
-        var error = Assert.Throws<InvalidDataException>(() => files.ReadStep());
+        var error = Assert.Throws<InvalidDataException>(() => files.ReadSettings());
 
-        Assert.Contains("step.txt", error.Message);
+        Assert.Contains("settings.txt", error.Message);
+        Assert.Contains("Delete", error.Message);
     }
 }

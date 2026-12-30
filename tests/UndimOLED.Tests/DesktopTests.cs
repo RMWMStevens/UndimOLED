@@ -3,6 +3,14 @@ namespace UndimOLED.Tests;
 public class DesktopTests
 {
     [Theory]
+    [InlineData("UndimOLED.Tray", true)]
+    [InlineData("UndimOLED.Overlay", true)]
+    [InlineData("Progman", false)]
+    [InlineData("", false)]
+    public void IsOwnWindow_ClassName_MatchesOnlyTheAppItself(string className, bool expected) =>
+        Assert.Equal(expected, Desktop.IsOwnWindow(new FrontWindow(className, CoversScreen: false, HasCaption: false, IsMaximized: false)));
+
+    [Theory]
     [InlineData(0, true)]
     [InlineData(2, true)]
     [InlineData(3, false)]
