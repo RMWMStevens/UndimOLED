@@ -192,6 +192,8 @@ internal sealed unsafe class TrayApp : IDisposable
             _files.Log($"repeat in front of {front}");
     }
 
+    // Only a full-screen app stops a flash halfway. The other reasons can come and go
+    // while you switch windows.
     private void Play()
     {
         int width = NativeMethods.GetSystemMetrics(NativeMethods.SmCxScreen);
