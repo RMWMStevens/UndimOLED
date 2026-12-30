@@ -15,7 +15,11 @@ internal static unsafe class Desktop
 
     /// <summary>The top-level window at the middle of the main screen. The menu puts the app's own
     /// hidden window in front, so a pick must judge this window instead. Own windows count as
-    /// nothing: during a flash the overlay itself is at that point.</summary>
+    /// nothing, so the overlay never reads as full screen and cannot stop a flash.</summary>
+    // ⚠️ UNCERTAIN: whether WindowFromPoint returns the layered overlay mid-flash or passes
+    // through it (WS_EX_TRANSPARENT) to the window beneath; that needs Windows to check.
+    // Either way the flash continues. The own-window check stays: without it the overlay
+    // reads as full screen where WindowFromPoint does return it.
     public static FrontWindow GetScreenWindow()
     {
         var middle = new NativeMethods.Point
