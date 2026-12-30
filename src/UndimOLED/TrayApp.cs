@@ -256,7 +256,9 @@ internal sealed unsafe class TrayApp : IDisposable
     {
         if (!NativeMethods.CheckMenuRadioItem(
             menu, (uint)(commandBase + choices[0]), (uint)(commandBase + choices[^1]), (uint)(commandBase + current), 0))
+        {
             throw new Win32Exception();
+        }
     }
 
     private void UpdateIcon(uint action)
