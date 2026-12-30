@@ -12,8 +12,8 @@ internal sealed unsafe class TrayApp : IDisposable
     private const int ExitCommand = 1, AutostartCommand = 2, BrightnessBase = 100, FrequencyBase = 200, FlashBase = 300;
     private const uint CheckEveryMs = 5000;
 
-    // The command ids of the flash list, so CheckRadio can mark the picked one
-    private static readonly int[] FlashCommands = [.. Enum.GetValues<FlashLength>().Select(flash => (int)flash)];
+    // The flash lengths as numbers, for CheckRadio
+    private static readonly int[] FlashChoices = [.. Enum.GetValues<FlashLength>().Select(flash => (int)flash)];
 
     // Windows calls a static method, so it needs a way back to this object
     private static TrayApp? _current;
@@ -254,7 +254,7 @@ internal sealed unsafe class TrayApp : IDisposable
             {
                 NativeMethods.AppendMenu(flashMenu, 0, FlashBase + (int)flash, flash.ToString());
             }
-            CheckRadio(flashMenu, FlashBase, FlashCommands, (int)_settings.Flash);
+            CheckRadio(flashMenu, FlashBase, FlashChoices, (int)_settings.Flash);
             NativeMethods.AppendMenu(menu, NativeMethods.MfPopup, flashMenu, $"Flash: {_settings.Flash}");
 
             NativeMethods.AppendMenu(menu, Autostart.IsOn() ? NativeMethods.MfChecked : 0, AutostartCommand, "Start with Windows");
