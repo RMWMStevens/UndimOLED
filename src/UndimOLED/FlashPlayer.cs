@@ -2,10 +2,9 @@ using System.Diagnostics;
 
 namespace UndimOLED;
 
-/// <summary>Shows a white flash on a screen area. It stops at once when mayContinue says no.</summary>
-internal sealed class FlashPlayer(int left, int top, int width, int height, Func<bool> mayContinue)
+/// <summary>Shows a white flash on a screen area, with fades of fadeTime. It stops at once when mayContinue says no.</summary>
+internal sealed class FlashPlayer(int left, int top, int width, int height, Func<bool> mayContinue, TimeSpan fadeTime)
 {
-    public static readonly TimeSpan FadeTime = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan Shown = TimeSpan.FromMilliseconds(200);
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMilliseconds(100);
 
@@ -14,9 +13,9 @@ internal sealed class FlashPlayer(int left, int top, int width, int height, Func
     {
         using var white = Overlay.White(left, top, width, height, opacity);
         // The fade ends at full strength and draws it, so the flash itself only waits
-        return Animate(FadeTime, part => white.SetStrength(FadeStrength(part)))
+        return Animate(fadeTime, part => white.SetStrength(FadeStrength(part)))
             && Animate(Shown, _ => { })
-            && Animate(FadeTime, part => white.SetStrength(FadeStrength(1 - part)));
+            && Animate(fadeTime, part => white.SetStrength(FadeStrength(1 - part)));
     }
 
     /// <summary>Starts and ends slowly (smoothstep), so neither end of the fade stands out.</summary>

@@ -9,8 +9,11 @@ internal sealed unsafe class TrayApp : IDisposable
 {
     private const string ClassName = "UndimOLED.Tray";
     private const uint TrayMessage = NativeMethods.WmApp + 1;
-    private const int ExitCommand = 1, AutostartCommand = 2, BrightnessBase = 100, FrequencyBase = 200;
+    private const int ExitCommand = 1, AutostartCommand = 2, BrightnessBase = 100, FrequencyBase = 200, FlashBase = 300;
     private const uint CheckEveryMs = 5000;
+
+    // The command ids of the flash list, so CheckRadio can mark the picked one
+    private static readonly int[] FlashCommands = [.. Enum.GetValues<FlashLength>().Select(flash => (int)flash)];
 
     // Windows calls a static method, so it needs a way back to this object
     private static TrayApp? _current;
@@ -123,7 +126,10 @@ internal sealed unsafe class TrayApp : IDisposable
             return;
         }
 
-        if (command > FrequencyBase)
+        // The flash range comes first: a flash pick must not read as a frequency
+        if (command > FlashBase)
+            Guard(() => PickFlash((FlashLength)(command - FlashBase)));
+        else if (command > FrequencyBase)
             Guard(() => PickFrequency(command - FrequencyBase));
         else if (command > BrightnessBase)
             Guard(() => PickBrightness(command - BrightnessBase));
@@ -173,6 +179,18 @@ internal sealed unsafe class TrayApp : IDisposable
         UpdateIcon(NativeMethods.NimModify);
     }
 
+    private void PickFlash(FlashLength flash)
+    {
+        _settings = _settings with { Flash = flash };
+        _files.SaveSettings(_settings);
+        _files.Log($"flash {_settings.FlashWord}");
+        UpdateIcon(NativeMethods.NimModify);
+
+        // A full-screen app keeps the screen to itself: the pick is only saved
+        if (_timer.PickFlash(PauseReason()))
+            Play();
+    }
+
     private void Repeat()
     {
         if (!_timer.Tick(PauseReason(), _settings.Interval))
@@ -198,7 +216,7 @@ internal sealed unsafe class TrayApp : IDisposable
     {
         int width = NativeMethods.GetSystemMetrics(NativeMethods.SmCxScreen);
         int height = NativeMethods.GetSystemMetrics(NativeMethods.SmCyScreen);
-        new FlashPlayer(0, 0, width, height, () => PauseReason() != PauseRule.FullScreen).Play(_settings.Brightness / 100.0);
+        new FlashPlayer(0, 0, width, height, () => PauseReason() != PauseRule.FullScreen, _settings.FadeTime).Play(_settings.Brightness / 100.0);
     }
 
     private static string? PauseReason()
@@ -218,6 +236,7 @@ internal sealed unsafe class TrayApp : IDisposable
         nint menu = NativeMethods.CreatePopupMenu();
         nint brightnessMenu = NativeMethods.CreatePopupMenu();
         nint frequencyMenu = NativeMethods.CreatePopupMenu();
+        nint flashMenu = NativeMethods.CreatePopupMenu();
         try
         {
             foreach (int percent in Settings.BrightnessChoices)
@@ -233,6 +252,13 @@ internal sealed unsafe class TrayApp : IDisposable
             }
             CheckRadio(frequencyMenu, FrequencyBase, Settings.MinuteChoices, _settings.Minutes);
             NativeMethods.AppendMenu(menu, NativeMethods.MfPopup, frequencyMenu, $"Frequency: {_settings.Minutes} min");
+
+            foreach (FlashLength flash in Enum.GetValues<FlashLength>())
+            {
+                NativeMethods.AppendMenu(flashMenu, 0, FlashBase + (int)flash, flash.ToString());
+            }
+            CheckRadio(flashMenu, FlashBase, FlashCommands, (int)_settings.Flash);
+            NativeMethods.AppendMenu(menu, NativeMethods.MfPopup, flashMenu, $"Flash: {_settings.Flash}");
 
             NativeMethods.AppendMenu(menu, Autostart.IsOn() ? NativeMethods.MfChecked : 0, AutostartCommand, "Start with Windows");
             NativeMethods.AppendMenu(menu, NativeMethods.MfSeparator, 0, null);

@@ -2,7 +2,7 @@
 
 # UndimOLED
 
-A small Windows tray app for OLED monitors that dim themselves while you work. It shows a faint white flash now and then, so the monitor sees that the picture changes. The tray menu sets the brightness and the frequency; the defaults are 4% every 2 minutes.
+A small Windows tray app for OLED monitors that dim themselves while you work. It shows a faint white flash now and then, so the monitor sees that the picture changes. The tray menu sets the brightness, the frequency and the flash length. The defaults are 4%, every 2 minutes, normal flash.
 
 ## Why I made it
 
@@ -25,14 +25,15 @@ To get rid of it, untick **Start with Windows**, exit the app, and delete the fi
 
 ## Usage
 
-Right-click the tray icon (a left click does the same) for the menu:
+Click the tray icon for the menu:
 
-- **Brightness: 4%** opens a list from 3% to 10%. A pick saves at once and flashes once, so you see what you picked. Not while a game or video is full screen: the pick is then only saved.
+- **Brightness: 4%** opens a list from 3% to 10%. The screen flashes right away to show you how intense the flash will be. Not while a game or video is full screen.
 - **Frequency: 2 min** opens a list of 1, 2, 3, 4 and 5 minutes. The new frequency counts from the last flash, so a shorter one can flash at the next check.
+- **Flash: Normal** opens a list of five lengths: Shortest (0.7 s), Short (1.2 s), Normal (2.2 s), Long (4.2 s) and Longest (6.2 s), each the time of the whole flash. The screen flashes right away at the picked length. Not while a game or video is full screen.
 - **Start with Windows** starts the app at each sign-in when ticked. If you made a shortcut in the Startup folder for an earlier version, delete it before you tick this, or the app starts twice.
 - **Exit** stops the app.
 
-The tooltip next to the clock shows your picks, such as `4%, every 2 min`. They are saved in `%LOCALAPPDATA%\UndimOLED\settings.txt` and survive a restart.
+The tooltip next to the clock shows your picks, such as `4%, every 2 min, normal flash`. They are saved in `%LOCALAPPDATA%\UndimOLED\settings.txt` and survive a restart.
 
 ## When it does nothing
 
@@ -51,7 +52,7 @@ A game in a normal window looks like any other program to Windows, so there it d
 
 ## How the fade stays smooth
 
-White at 4% is only 10 of the 255 brightness levels a screen has, so a plain fade shows about 10 jumps, and on a black background you see each one. So every pixel gets a slightly different opacity, and they reach the next level at different moments. Measured at 3%, the softest brightness, in December 2026: on my screen the pattern turned one fade into 103 small jumps instead of 14 large ones (7 up and 7 down).
+White at 4% is only 10 of the 255 brightness levels a screen has, so a plain fade shows about 10 jumps, and on a black background you see each one. So every pixel gets a slightly different opacity, and they reach the next level at different moments. Measured at 3%, the softest brightness, with the normal flash, in December 2026: on my screen the pattern turned one fade into 103 small jumps instead of 14 large ones (7 up and 7 down).
 
 ## Build it yourself
 
