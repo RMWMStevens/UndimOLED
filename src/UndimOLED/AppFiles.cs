@@ -23,22 +23,20 @@ internal sealed class AppFiles
             return Settings.Default;
 
         string[] lines = File.ReadAllLines(_settingsFile);
-        if (lines.Length is not (2 or 3))
-            throw SettingsError();
-
-        if (!int.TryParse(lines[0], CultureInfo.InvariantCulture, out int brightness)
-            || !Settings.BrightnessChoices.Contains(brightness)
-            || !int.TryParse(lines[1], CultureInfo.InvariantCulture, out int minutes)
-            || !Settings.MinuteChoices.Contains(minutes))
+        // A file of two lines has no flash length
+        string word = lines.Length == 3 ? lines[2] : nameof(FlashLength.Normal);
+        if (lines.Length is 2 or 3
+            && int.TryParse(lines[0], CultureInfo.InvariantCulture, out int brightness)
+            && int.TryParse(lines[1], CultureInfo.InvariantCulture, out int minutes)
+            && Settings.BrightnessChoices.Contains(brightness)
+            && Settings.MinuteChoices.Contains(minutes)
+            // Enum.Parse also reads a number, so compare with the names first
+            && Enum.GetNames<FlashLength>().Contains(word))
         {
-            throw SettingsError();
+            return new Settings(brightness, minutes, Enum.Parse<FlashLength>(word));
         }
 
-        FlashLength flash = FlashLength.Normal;
-        if (lines.Length == 3 && !TryParseFlash(lines[2], out flash))
-            throw SettingsError();
-
-        return new Settings(brightness, minutes, flash);
+        throw new InvalidDataException($"{_settingsFile} must hold two or three lines: a brightness from 3 to 10, minutes from 1 to 5, and optionally a flash length (Shortest, Short, Normal, Long or Longest). Delete the file and start UndimOLED again.");
     }
 
     public void SaveSettings(Settings settings) =>
@@ -46,20 +44,4 @@ internal sealed class AppFiles
 
     public void Log(string text) =>
         File.AppendAllText(_logFile, string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {text}{Environment.NewLine}"));
-
-    // Enum.TryParse also reads a number such as "0", so compare the word with the names first
-    private static bool TryParseFlash(string word, out FlashLength flash)
-    {
-        if (Enum.GetNames<FlashLength>().Contains(word))
-        {
-            flash = Enum.Parse<FlashLength>(word);
-            return true;
-        }
-
-        flash = default;
-        return false;
-    }
-
-    private InvalidDataException SettingsError() =>
-        new($"{_settingsFile} must hold two or three lines: a brightness from 3 to 10, minutes from 1 to 5, and optionally a flash length (Shortest, Short, Normal, Long or Longest). Delete the file and start UndimOLED again.");
 }
