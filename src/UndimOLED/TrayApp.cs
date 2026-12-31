@@ -9,7 +9,7 @@ internal sealed unsafe class TrayApp : IDisposable
 {
     private const string ClassName = "UndimOLED.Tray";
     private const uint TrayMessage = NativeMethods.WmApp + 1;
-    private const int ExitCommand = 1, AutostartCommand = 2, BrightnessBase = 100, FrequencyBase = 200, FlashBase = 300;
+    private const int ExitCommand = 1, BrightnessBase = 100, FrequencyBase = 200, FlashBase = 300;
     private const uint CheckEveryMs = 5000;
 
     // The flash lengths as numbers, for CheckRadio
@@ -120,12 +120,6 @@ internal sealed unsafe class TrayApp : IDisposable
             return;
         }
 
-        if (command == AutostartCommand)
-        {
-            Guard(ToggleAutostart);
-            return;
-        }
-
         // The flash range comes first: a flash pick must not read as a frequency
         if (command > FlashBase)
             Guard(() => PickFlashLength((FlashLength)(command - FlashBase)));
@@ -150,13 +144,6 @@ internal sealed unsafe class TrayApp : IDisposable
         {
             _isBusy = false;
         }
-    }
-
-    private void ToggleAutostart()
-    {
-        bool on = !Autostart.IsOn();
-        Autostart.Set(on);
-        _files.Log(on ? "start with Windows on" : "start with Windows off");
     }
 
     private void PickBrightness(int percent) =>
@@ -257,7 +244,6 @@ internal sealed unsafe class TrayApp : IDisposable
             CheckRadio(flashMenu, FlashBase, FlashChoices, (int)_settings.Flash);
             NativeMethods.AppendMenu(menu, NativeMethods.MfPopup, flashMenu, $"Flash: {_settings.Flash}");
 
-            NativeMethods.AppendMenu(menu, Autostart.IsOn() ? NativeMethods.MfChecked : 0, AutostartCommand, "Start with Windows");
             NativeMethods.AppendMenu(menu, NativeMethods.MfSeparator, 0, null);
             NativeMethods.AppendMenu(menu, 0, ExitCommand, "Exit");
             NativeMethods.GetCursorPos(out var mouse);
