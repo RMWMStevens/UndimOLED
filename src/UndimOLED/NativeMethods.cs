@@ -27,7 +27,7 @@ internal static unsafe partial class NativeMethods
     // The number the C# compiler gives the program's own icon
     public const nint ApplicationIcon = 32512;
     public const uint ImageIcon = 1;
-    public const uint MfChecked = 8, MfPopup = 0x10, MfSeparator = 0x800, TpmRightButton = 2, TpmReturnCommand = 0x100;
+    public const uint MfPopup = 0x10, MfSeparator = 0x800, TpmRightButton = 2, TpmReturnCommand = 0x100;
     public const uint MbIconError = 0x10;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
