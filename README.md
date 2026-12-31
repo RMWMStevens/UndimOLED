@@ -21,7 +21,7 @@ There's no installer, just one file:
 
 The app isn't signed, so Windows may show a warning the first time.
 
-To start it with Windows by hand, press Win+R, enter `shell:startup`, and make a shortcut there to `UndimOLED.exe` in a folder that stays. The app does not copy itself or make this shortcut. If you ticked **Start with Windows** in an older version, switch `UndimOLED` off under Task Manager, Startup apps first, so the app does not start twice.
+To start it with Windows, keep `UndimOLED.exe` in a folder where it can stay, press Win+R, enter `shell:startup`, and make a shortcut to the exe in the folder that opens. If you ticked **Start with Windows** in an older version, switch `UndimOLED` off under Task Manager, Startup apps first, so the app does not start twice.
 
 To get rid of it, exit the app, delete any shortcut you made in the Startup folder, and delete the file and the folder `%LOCALAPPDATA%\UndimOLED`. If you ticked **Start with Windows** in an older version, also switch `UndimOLED` off under Task Manager, Startup apps.
 
